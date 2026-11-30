@@ -449,7 +449,7 @@ var NEWS=[["inst","Installazione"],["prep","Preparazione macchine"],["rip","Ripa
 var LS=null;
 try{localStorage.setItem("gla_t","1");localStorage.removeItem("gla_t");LS=localStorage}catch(e){}
 function lsGet(k){try{return LS?LS.getItem(k):null}catch(e){return null}}
-var VER=111,svEl=null;
+var VER=112,svEl=null;
 function svWarn(on){if(!svEl){if(!on)return;svEl=document.createElement("div");svEl.setAttribute("role","alert");svEl.textContent="Salvataggio non riuscito: i dati di questa scheda non sono al sicuro. Salva un backup o genera il PDF adesso.";svEl.style.cssText="position:fixed;left:0;right:0;bottom:0;z-index:50;padding:12px 16px;background:#b3261e;color:#fff;font-weight:600;font-size:15px";document.body.appendChild(svEl)}svEl.hidden=!on}
 function lsSet(k,v){try{if(LS){LS.setItem(k,v);svWarn(0)}}catch(e){svWarn(1)}}
 function tecRm(){return true}
@@ -1206,6 +1206,7 @@ function home(){
  if(NEWV)app.append(btn("reset ac tight","È disponibile un aggiornamento: tocca per aggiornare",updApply));
  if(BIP)app.append(btn("reset ac tight","Installa l'app su questo dispositivo",function(){var p=BIP;BIP=null;try{p.prompt();p.userChoice.then(home,home)}catch(e){home()}}));
  var gdh=GD.ok&&lsGet("gla_gd")==="1";
+ if(topMsg){STK={t:topMsg,u:Date.now()+20000};topMsg=""}if(STK&&STK.u>Date.now()){var tmg=el("div","box nb",STK.t);tmg.setAttribute("role","status");app.append(tmg)}else STK=null;
  if(gdh&&sqList().length&&!lsGet("gla_me"))app.append(sqBox(home));
  else if(!String(lsGet("gla_tec")||"").trim()){var nb=el("div","box nb"),ni=document.createElement("input");ni.type="text";ni.placeholder="Nome e cognome";ni.setAttribute("aria-label","Il tuo nome");
   nb.append(el("b",0,"Chi sei? Scrivi il tuo nome"),el("p","cnt","Compare come tecnico nei rapportini e su chi registra le macchine in arrivo. Lo cambi dall'ingranaggio."),ni,btn("reset ac tight","Salva",function(){var v=ni.value.trim();if(!v){ni.focus();return}lsSet("gla_tec",v);lsSet("gla_tecrm","1");home()}));app.append(nb)}
@@ -1552,13 +1553,28 @@ function crmMap(o){var R=o.r||[],n={},x={},hw=0;
  var i=0;x._w=[];["CI-5","CI-10","CI-10X"].forEach(function(m){if(!n[m])return;var B=n[m].B,C=n[m].C,k,tot=B&&C?Math.min(B,C):Math.max(B,C);if(B!==C)x._w.push(m+": "+B+" banconote e "+C+" monete");for(k=0;k<tot;k++){i++;x["m"+i]=m}});if(i)x.n=i;
  (x._ar||[]).forEach(function(t){for(var j=1;j<=i;j++){var cur=x["ar"+j]||"";if(cur.indexOf(t)<0){x["ar"+j]=cur==="C"&&t==="B"?"BC":cur==="B"&&t==="C"?"BC":t;return}}});delete x._ar;
  if(o.cv)x.cv=String(o.cv).trim();if(o.cl)x.cl=String(o.cl).trim();if(o.se)x.se=String(o.se).trim();return x}
-function crmApply(){var o=CRMP;CRMP=null;var x=crmMap(o),tc=String(S.tec||lsGet("gla_tec")||"").trim();S={};if(tc)S.tec=tc;Object.keys(x).forEach(function(k){S[k]=x[k]});
+/* dati della scheda Installazione da un contratto del CRM (senza tecnico) */
+function crmS(o){var x=crmMap(o),W=x._w||[];delete x._w;
  var rf=o.rf||{},rft=[rf.n,rf.q?"("+String(rf.q).toLowerCase()+")":"",rf.t?"tel. "+rf.t:"",rf.c&&rf.c!==rf.t?"cell. "+rf.c:"",rf.e].filter(Boolean).join(" ");
- var W=x._w||[];delete x._w;delete S._w;
  var ex=[o.ind?"Indirizzo: "+o.ind:"",o.tel?"Telefono sede: "+o.tel:"",o.nt?"Note contratto: "+o.nt:"",o.tn?"Note tecniche CRM: "+o.tn:""].filter(Boolean);
- S.nte="Dal CRM: contratto "+(o.cv||"")+(o.desc?" ("+o.desc+")":"")+(ex.length?"\n"+ex.join("\n"):"")+(W.length?"\nATTENZIONE: moduli non in coppia ("+W.join("; ")+"): controlla il contratto.":"")+(rft?"\nReferente: "+rft:"")+(function(){var G=(o.r||[]).filter(function(r){return crmRel(r.d)});return G.length?"\n"+G.map(function(r){return (r.q||1)+" × "+r.d}).join("\n"):""})();PH.inst=[];phSave("inst");siSet("inst",0);save();
+ x.nte="Dal CRM: contratto "+(o.cv||"")+(o.desc?" ("+o.desc+")":"")+(ex.length?"\n"+ex.join("\n"):"")+(W.length?"\nATTENZIONE: moduli non in coppia ("+W.join("; ")+"): controlla il contratto.":"")+(rft?"\nReferente: "+rft:"")+(function(){var G=(o.r||[]).filter(function(r){return crmRel(r.d)});return G.length?"\n"+G.map(function(r){return (r.q||1)+" × "+r.d}).join("\n"):""})();
  var rit=/RITIR/i.test((o.nt||"")+" "+(o.tn||""));
- topMsg=(rit?"Nelle note del contratto si parla di un ritiro: se serve spunta «Ritiro dispositivo». ":"")+(W.length?"Attenzione, moduli non in coppia ("+W.join("; ")+"): ho contato una macchina per coppia. ":"")+"Contratto "+(o.cv||"")+" caricato dal CRM: "+(x.n?x.n+(x.n===1?" dispositivo":" dispositivi"):"nessun dispositivo")+(x.bo?" · SNG Cloud":"")+(x.app?" · App":"")+". Controlla i dati e completa le matricole.";render()}
+ return {s:x,m:(rit?"Nelle note del contratto si parla di un ritiro: se serve spunta «Ritiro dispositivo». ":"")+(W.length?"Attenzione, moduli non in coppia ("+W.join("; ")+"): ho contato una macchina per coppia. ":""),
+  d:(x.n?x.n+(x.n===1?" dispositivo":" dispositivi"):"nessun dispositivo")+(x.bo?" · SNG Cloud":"")+(x.app?" · App":"")}}
+function crmApply(){var o=CRMP;CRMP=null;var c=crmS(o),tc=String(S.tec||lsGet("gla_tec")||"").trim();S=c.s;if(tc)S.tec=tc;PH.inst=[];phSave("inst");siSet("inst",0);save();
+ topMsg=c.m+"Contratto "+(o.cv||"")+" caricato dal CRM: "+c.d+". Controlla i dati e completa le matricole.";render()}
+/* «Metti in arrivo»: il contratto va in _rma come bozza senza tecnico; chi la prende dall'app diventa il tecnico */
+function arrUp(r,me){return gIn(GD.fid).then(function(L){var f=L.filter(function(y){return y.mimeType===GD.FOLD&&y.name==="_rma"})[0];if(f)return f.id;
+  return gFetch("https://www.googleapis.com/drive/v3/files?supportsAllDrives=true&fields=id",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:"_rma",mimeType:GD.FOLD,parents:[GD.fid]})}).then(function(q){return q.json()}).then(function(j){return j.id})})
+ .then(function(dir){return gUp(JSON.stringify({glory:2,pc:1,dev:devId(),saved:r.d,tec:me,arc:[r]}),r.u+".json",dir)})}
+var CRMBZ=null,STK=null;
+function crmBozza(){var o=CRMBZ,me=String(lsGet("gla_tec")||"").trim();
+ if(!GD.ok||lsGet("gla_gd")!=="1"){topMsg="Per mettere il contratto in arrivo collega Google Drive dall'ingranaggio ⚙, poi riprova dall'estensione.";CRMBZ=null;home();return}
+ if(!me){topMsg="Scrivi il tuo nome (ingranaggio ⚙), poi riprova dall'estensione.";CRMBZ=null;home();return}
+ if(!gTokC()){try{sessionStorage.setItem("gla_crmbz",JSON.stringify(o))}catch(e){}if(!gAuto("crmbz"))gLogin("crmbz");return}
+ CRMBZ=null;var c=crmS(o),now=Date.now(),u=devId()+"-crm-"+now.toString(36),r={id:now,u:u,v:"inst",d:now,n:(o.cv?o.cv+" - ":"")+(c.s.cl||"Installazione"),s:c.s,ph:[],st:"attesa",tec:"",arr:{a:me,ts:now,pass:1,bz:1}};
+ topMsg="Invio di "+(o.cv||"")+" in arrivo…";home();
+ arrUp(r,me).then(function(){topMsg="Contratto "+(o.cv||"")+" messo in arrivo ("+c.d+"): chi lo prende dall'app diventa il tecnico.";TLAST=0;tSync(1);home()},function(){topMsg="Invio in arrivo non riuscito: riprova dall'estensione.";home()})}
 function crmBox(){if(view!=="inst"||!CRMP)return;if(!hasData(S)){setTimeout(crmApply,0);return}
  app.append(confirmBox("C'è già un'Installazione in corso. Sostituirla con il contratto "+(CRMP.cv||"")+" dal CRM? (se ti serve, archiviala prima)","Sostituisci",function(){crmApply()},function(){CRMP=null;render()}))}
 function ddtBtn(){if(view!=="inst")return;app.append(btn("reset ac tight ddtb","Hai il DDT? Caricalo e precompilo",function(){RD={open:1};readerDlg()}))}
@@ -1579,7 +1595,7 @@ function readerDlg(){openOv(function(bx){var R=RD.found;
   var ta=document.createElement("textarea");ta.placeholder="Oppure incolla qui il testo del DDT";ta.value=RD.txt||"";ta.setAttribute("aria-label","Testo del DDT");ta.oninput=function(){RD.txt=ta.value};
   bx.append(ta,btn("reset tight","Cerca nel testo incollato",function(){var f=parseLines(String(RD.txt||"").split(/\n/));if(gotAny(f)){RD.found=f;RD.msg=""}else RD.msg="Nel testo non trovo matricole: servono le righe articolo (es. CI-5B) con il loro «Codice matricola».";readerDlg()}),btn("reset tight","Chiudi",function(){RD={};closeOv()}))}})}
 
-var GBK=gBack(/state=(%7E|~)?(arr|pass|link)(&|$)/.test(location.hash)?"":/state=(%7E|~)?rma(&|$)/.test(location.hash)?"#rma":"#arc"),GSEND="";
+var GBK=gBack(/state=(%7E|~)?(arr|pass|link|crmbz)(&|$)/.test(location.hash)?"":/state=(%7E|~)?rma(&|$)/.test(location.hash)?"#rma":"#arc"),GSEND="";
 /* ---------- etichette di squadra (le stesse del programma PC, file _archivio/_team-*.json su Drive) ---------- */
 var TM=null,TMT=0,TSY=0,TLAST=0,ARCDRAW=null;
 function tmFix(t){t=t&&typeof t==="object"?t:{};function o(k){return t[k]&&typeof t[k]==="object"?t[k]:{}}return {defs:o("defs"),tg:o("tg"),cm:{},hid:o("hid"),sp:o("sp"),al:o("al"),pr:o("pr"),sq:o("sq"),sqc:o("sqc")}}
@@ -1683,6 +1699,7 @@ function tSync(f){if(TSY||lsGet("gla_gd")!=="1"||!gTokC()||!navigator.onLine)ret
 
 /* ---------- navigazione ---------- */
 function route(){ui.fo=0;document.body.style.overflow="";
+ if(/^#crmbz=/.test(location.hash)){try{CRMBZ=JSON.parse(decodeURIComponent(location.hash.slice(7)))}catch(e){CRMBZ=null}try{history.replaceState(null,"",location.pathname+location.search)}catch(e){}if(CRMBZ){setTimeout(crmBozza,0)}}
  if(/^#crm=/.test(location.hash)){try{CRMP=JSON.parse(decodeURIComponent(location.hash.slice(5)))}catch(e){CRMP=null}try{history.replaceState(null,"",location.pathname+location.search+"#inst")}catch(e){location.hash="#inst";return}}
  var h=location.hash.replace("#","");if(SOLO)h=SOLO;
  if(V[h]){view=h;S=load(h);rui();if(SHP&&!SHP.all&&SHP.it[0].v===h){ui.bkPend=SHP;SHP=null}bkMsg=bkNext;bkNext="";ttl.textContent=V[h].title;back.hidden=!!SOLO;render();window.scrollTo(0,0)}
@@ -1718,6 +1735,7 @@ function shareIn(){if(!window.caches)return;
    else bkApply(r)})})}).catch(function(){})}
 function startApp(){if(started)return;started=1;
  if(GBK&&GBK.st==="rma"){RMAM=GBK.ok?"Accesso a Google rinnovato: tocca di nuovo «Salva come macchina in arrivo».":"Accesso a Google non riuscito.";GBK=null}
+ if(GBK&&GBK.st==="crmbz"){var zb=null;try{zb=JSON.parse(sessionStorage.getItem("gla_crmbz")||"null");sessionStorage.removeItem("gla_crmbz")}catch(e){}var gok=GBK.ok;GBK=null;if(zb&&gok){CRMBZ=zb;setTimeout(crmBozza,0)}else if(zb)topMsg="Accesso a Google non riuscito: contratto non messo in arrivo."}
  if(GBK&&GBK.st==="link"){if(GBK.ok){lsSet("gla_gd","1");topMsg="Google Drive collegato: vale anche per l'Archivio squadra."}else topMsg="Accesso a Google "+(GBK.err==="access_denied"?"annullato.":"non riuscito.");GBK=null}
  if(GBK&&(GBK.st==="arr"||GBK.st==="pass")){if(GBK.st==="pass")topMsg=GBK.ok?"Accesso a Google rinnovato: ripeti «Passa a un collega».":"Accesso a Google non riuscito.";GBK=null}
  if(GD.ok&&lsGet("gla_gd")==="1"){if(gTokC())setTimeout(function(){tSync(1)},1500);else if(navigator.onLine&&!location.hash.replace("#","")&&gAuto("arr"))return}try{if(location.search)history.replaceState(null,"",location.pathname+location.hash)}catch(e){}route();shareIn();if(navigator.onLine)setTimeout(function(){updCheck(0)},1500)}
