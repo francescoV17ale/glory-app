@@ -449,7 +449,7 @@ var NEWS=[["inst","Installazione"],["prep","Preparazione macchine"],["rip","Ripa
 var LS=null;
 try{localStorage.setItem("gla_t","1");localStorage.removeItem("gla_t");LS=localStorage}catch(e){}
 function lsGet(k){try{return LS?LS.getItem(k):null}catch(e){return null}}
-var VER=113,svEl=null;
+var VER=114,svEl=null;
 function svWarn(on){if(!svEl){if(!on)return;svEl=document.createElement("div");svEl.setAttribute("role","alert");svEl.textContent="Salvataggio non riuscito: i dati di questa scheda non sono al sicuro. Salva un backup o genera il PDF adesso.";svEl.style.cssText="position:fixed;left:0;right:0;bottom:0;z-index:50;padding:12px 16px;background:#b3261e;color:#fff;font-weight:600;font-size:15px";document.body.appendChild(svEl)}svEl.hidden=!on}
 function lsSet(k,v){try{if(LS){LS.setItem(k,v);svWarn(0)}}catch(e){svWarn(1)}}
 function tecRm(){return true}
@@ -963,7 +963,7 @@ function rmaToRip(R){var tc=load("rip").tec,s=rmaS(R);if(tc)s.tec=tc;
 /* ---------- archivio lavori ---------- */
 function arcBox(){app.append(el("h2",0,"Archivio"));var m=el("div","cnt",arcMsg);m.setAttribute("role","status");arcMsg="";
  if(!IDB){app.append(el("p","cnt","Archivio non disponibile in questo browser: usa Scarica backup nell'ingranaggio."));return}
- if(!ui.arc){app.append(btn("reset ac tight",S._arc?"Aggiorna nell'archivio":"Archivia o metti in pausa",function(){if(!hasData(S)){arcMsg="Scheda vuota: niente da archiviare.";render();return}ui.arc=1;render()}))}
+ if(!ui.arc){app.append(btn("reset ac tight",S._arc?"Aggiorna nell'archivio":"Archivia o metti in pausa",function(){if(!hasData(S)){arcMsg="Scheda vuota: niente da archiviare.";render();return}ui.arc=1;render()}));miaBox()}
  else{var bx=el("div","box wn"),sg=el("div","seg");bx.dataset.id="arcb";
   bx.append(el("div",0,(S._arc?"Aggiorno nell'archivio il lavoro «":"Salvo nell'archivio di questo dispositivo il lavoro «")+fnBase()+"», con note e foto."));
   sg.append(btn("on","Lavoro concluso",function(){arcSave(1,"fatto")}),btn("","Metti in pausa",function(){arcSave(1,"corso")}),btn("","Salva e continua",function(){arcSave(0,"corso")}),btn("","Annulla",function(){ui.arc=0;render()}));
@@ -1207,6 +1207,7 @@ function home(){
  if(BIP)app.append(btn("reset ac tight","Installa l'app su questo dispositivo",function(){var p=BIP;BIP=null;try{p.prompt();p.userChoice.then(home,home)}catch(e){home()}}));
  var gdh=GD.ok&&lsGet("gla_gd")==="1";
  if(topMsg){STK={t:topMsg,u:Date.now()+20000};topMsg=""}if(STK&&STK.u>Date.now()){var tmg=el("div","box nb",STK.t);tmg.setAttribute("role","status");app.append(tmg)}else STK=null;
+ if(ui.bzAsk){var bq=ui.bzAsk;app.append(confirmBox((bq.o.cv||"Il contratto")+" "+bq.d+". Metterlo in arrivo lo stesso?","Metti in arrivo",function(){ui.bzAsk=null;bq.o._ok=1;CRMBZ=bq.o;crmBozza()},function(){ui.bzAsk=null;CRMBZ=null;home()}))}
  if(gdh&&sqList().length&&!lsGet("gla_me"))app.append(sqBox(home));
  else if(!String(lsGet("gla_tec")||"").trim()){var nb=el("div","box nb"),ni=document.createElement("input");ni.type="text";ni.placeholder="Nome e cognome";ni.setAttribute("aria-label","Il tuo nome");
   nb.append(el("b",0,"Chi sei? Scrivi il tuo nome"),el("p","cnt","Compare come tecnico nei rapportini e su chi registra le macchine in arrivo. Lo cambi dall'ingranaggio."),ni,btn("reset ac tight","Salva",function(){var v=ni.value.trim();if(!v){ni.focus();return}lsSet("gla_tec",v);lsSet("gla_tecrm","1");home()}));app.append(nb)}
@@ -1252,7 +1253,7 @@ function render(){
  if(PS){app.append(el("div","eyeb","Passo "+(cs+1)+" di "+ST.length),el("h2","ptitle",ST[cs].x));if(ST[cs].end)stepClose()}
  else{var bar=el("div","bar"),fi=document.createElement("i");fi.style.width=(pr.t?pr.d/pr.t*100:0)+"%";bar.append(fi);
   app.append(bar,el("div","cnt",pr.d+" di "+pr.t+" completati"))}
- crmBox();if(!PS||cs===0)ddtBtn();
+ crmBox();cvWarn();if(!PS||cs===0)ddtBtn();
  var mg=null;
  list.forEach(function(x){
   if(x.t!=="mat")mg=null;
@@ -1349,7 +1350,7 @@ function ddBuild(dd){dd.textContent="";var m=el("div","cnt","");m.setAttribute("
  it("Genera PDF","Crea e salva il PDF della checklist",function(){pdfGate(function(){dlPdf(m)},"Scarica comunque",m)});
  dd.append(el("div","ddh","Scheda da riprendere"));
  if(GD.ok&&lsGet("gla_gd")==="1"){it("Passa a un collega","Va su Drive: la trova in «In arrivo» e continua da qui",function(){passTo(m)});
-  if(view==="inst")it("Bozza per un tecnico","Senza il tuo nome: va in «In arrivo», un tecnico la prende e fa l'installazione",function(){passTo(m,1)})}
+}
  it("Scheda come file","Condividi o salva: un collega la carica e continua da qui",function(){if(!hasData(S)){m.textContent="Scheda vuota: niente da condividere.";return}var r=bkFile(),bl=new Blob([r.t],{type:"text/plain"});
   var cs=0;try{cs=CANSH&&navigator.canShare&&navigator.canShare({files:[new File([bl],r.fn,{type:"text/plain"})]})}catch(e){}if(cs)shareFile(bl,r.fn,"text/plain",m,"Scheda condivisa.",function(){});else saveFile(bl,r.fn,function(){m.textContent="Scheda salvata nei Download: «"+r.fn+"»."},function(){m.textContent="Salvataggio non riuscito."})});
  var fi=document.createElement("input");fi.type="file";fi.accept=DOCACC;fi.hidden=true;
@@ -1568,15 +1569,32 @@ function arrUp(r,me){return gIn(GD.fid).then(function(L){var f=L.filter(function
   return gFetch("https://www.googleapis.com/drive/v3/files?supportsAllDrives=true&fields=id",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:"_rma",mimeType:GD.FOLD,parents:[GD.fid]})}).then(function(q){return q.json()}).then(function(j){return j.id})})
  .then(function(dir){return gUp(JSON.stringify({glory:2,pc:1,dev:devId(),saved:r.d,tec:me,arc:[r]}),r.u+".json",dir)})}
 var CRMBZ=null,STK=null;
+/* due finestre dell'app aperte (app installata e scheda di Chrome): se l'altra cambia la scheda aperta qui, la ricarico invece di sovrascriverla */
+try{window.addEventListener("storage",function(e){if(!view||EDIT||!V[view]||e.key!=="gla_"+view)return;S=load(view);ui.dlg=null;topMsg="Scheda aggiornata da un'altra finestra dell'app.";render()})}catch(e){}
 function crmBozza(){var o=CRMBZ,me=String(lsGet("gla_tec")||"").trim();
  if(!GD.ok||lsGet("gla_gd")!=="1"){topMsg="Per mettere il contratto in arrivo collega Google Drive dall'ingranaggio ⚙, poi riprova dall'estensione.";CRMBZ=null;home();return}
  if(!me){topMsg="Scrivi il tuo nome (ingranaggio ⚙), poi riprova dall'estensione.";CRMBZ=null;home();return}
  if(!gTokC()){try{sessionStorage.setItem("gla_crmbz",JSON.stringify(o))}catch(e){}if(!gAuto("crmbz"))gLogin("crmbz");return}
+ if(!o._syn){o._syn=1;topMsg="Controllo gli arrivi…";home();TLAST=0;tSync(1);var t0=Date.now();(function w(){if(!TSY||Date.now()-t0>15000)crmBozza();else setTimeout(w,300)})();return}
+ var dd=o._ok?"":cvDup(o.cv,"",1);if(dd){ui.bzAsk={o:o,d:dd};STK=null;home();return}
  CRMBZ=null;var c=crmS(o),now=Date.now(),u=devId()+"-crm-"+now.toString(36),r={id:now,u:u,v:"inst",d:now,n:(o.cv?o.cv+" - ":"")+(c.s.cl||"Installazione"),s:c.s,ph:[],st:"attesa",tec:"",arr:{a:me,ts:now,pass:1,bz:1}};
  topMsg="Invio di "+(o.cv||"")+" in arrivo…";home();
  arrUp(r,me).then(function(){topMsg="Contratto "+(o.cv||"")+" messo in arrivo ("+c.d+"): chi lo prende dall'app diventa il tecnico.";TLAST=0;tSync(1);home()},function(){topMsg="Invio in arrivo non riuscito: riprova dall'estensione.";home()})}
-function crmBox(){if(view!=="inst"||!CRMP)return;if(!hasData(S)){setTimeout(crmApply,0);return}
+function crmBox(){if(view!=="inst"||!CRMP)return;var d=CRMP._ok?"":cvDup(CRMP.cv,"",0);
+ if(d){app.append(confirmBox((CRMP.cv||"Il contratto")+" "+d+". Aprirlo lo stesso?","Apri",function(){CRMP._ok=1;render()},function(){CRMP=null;render()}));return}
+ if(!hasData(S)){setTimeout(crmApply,0);return}
  app.append(confirmBox("C'è già un'Installazione in corso. Sostituirla con il contratto "+(CRMP.cv||"")+" dal CRM? (se ti serve, archiviala prima)","Sostituisci",function(){crmApply()},function(){CRMP=null;render()}))}
+/* stesso contratto già in arrivo, già preso o già nell'archivio: avviso per non fare doppioni (solo Installazione) */
+function cvNorm(c){var m=String(c||"").match(/(\d{3,})/);return m?m[1]:""}
+function cvDup(cv,skipU,withOpen){var k=cvNorm(cv);if(!k)return "";var T=tmLoad(),A=arrAll(),out="";
+ Object.keys(A).forEach(function(u){var r=A[u],h=T.hid[u],p=T.pr[u],a=r.arr||{};if(out||r.v!=="inst"||u===skipU||(h&&h.on)||cvNorm(r.s&&r.s.cv)!==k)return;
+  out=p&&p.a&&(+p.ts||0)>=(+a.ts||0)?"è già stato preso da "+p.a:"è già in arrivo ("+(a.bz?"bozza di ":"da ")+(a.a||"?")+(a.ts?" del "+fmtDate(new Date(a.ts)):"")+")"});
+ if(!out)arcVis().forEach(function(r){if(!out&&r.v==="inst"&&(r.u||devId()+"-"+r.id)!==skipU&&cvNorm(r.s&&r.s.cv)===k)out="è già nel tuo archivio («"+r.n+"»)"});
+ if(!out&&withOpen&&cvNorm(load("inst").cv)===k)out="è già aperto nella tua Installazione";return out}
+function cvWarn(){if(view!=="inst"||!S.cv)return;var d=cvDup(S.cv,S._u||(S._arc?devId()+"-"+S._arc:""));if(d)app.append(el("div","box wn",(S.cv)+" "+d+": controlla di non fare un doppione."))}
+/* in fondo all'Installazione: «Metti in arrivo» (bozza senza tecnico per un collega) */
+function miaBox(){if(view!=="inst"||EDIT||!GD.ok||lsGet("gla_gd")!=="1"||!hasData(S))return;var m=el("div","cnt");m.setAttribute("role","status");
+ app.append(btn("reset ac tight","📥 Metti in arrivo",function(){passTo(m,1)}),m)}
 function ddtBtn(){if(view!=="inst")return;app.append(btn("reset ac tight ddtb","Hai il DDT? Caricalo e precompilo",function(){RD={open:1};readerDlg()}))}
 function readerDlg(){openOv(function(bx){var R=RD.found;
  bx.append(el("h2",0,R?"Trovato nel DDT":"Precompila dal DDT"));
@@ -1648,7 +1666,7 @@ function passTo(m,bz){if(!hasData(S)){m.textContent="Scheda vuota: niente da pas
   return gFetch("https://www.googleapis.com/drive/v3/files?supportsAllDrives=true&fields=id",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:"_rma",mimeType:GD.FOLD,parents:[GD.fid]})}).then(function(q){return q.json()}).then(function(j){return j.id})})
  .then(function(dir){return gUp(JSON.stringify({glory:2,pc:1,dev:devId(),saved:now,tec:me,arc:[r]}),u.replace(/[^\w.-]/g,"_")+".json",dir)})
  .then(function(){var v={a:"",ts:now+1},my=tmMy();tmLoad().pr[u]=v;tmSave();my.pr[u]=v;lsSet("gla_tmy",JSON.stringify(my));lsSet("gla_tdirty","1");setTimeout(function(){tSync(1)},300);
-  if(bz){var vv=view,tc=S.tec;S={};if(tc)S.tec=tc;save();PH[vv]=[];phSave(vv);siSet(vv,0);topMsg="Bozza inviata: i tecnici la trovano in «In arrivo» e la completano. Scheda svuotata.";if(location.hash)location.hash="";else home();return}
+  if(bz){var vv=view,tc=S.tec;S={};if(tc)S.tec=tc;save();PH[vv]=[];phSave(vv);siSet(vv,0);topMsg="Messo in arrivo: i colleghi lo trovano in «In arrivo», chi lo prende diventa il tecnico. Scheda svuotata.";if(location.hash)location.hash="";else home();return}
   arcSave(1,"attesa");setTimeout(function(){topMsg="Lavoro passato: i colleghi lo trovano in «In arrivo». Qui resta in archivio «in attesa».";if(location.hash)location.hash="";else home()},600)},function(){m.textContent="Invio non riuscito: riprova o usa «Scheda come file»."})}
 /* squadra: il nome si sceglie dall'elenco creato sul PC; un nome preso da un altro telefono non è disponibile */
 function sqList(){var T=tmLoad(),me=lsGet("gla_me");return Object.keys(T.sq).map(function(id){var x=T.sq[id],c=T.sqc[id];return {id:id,n:String(x.n||""),del:x.del,mio:id===me,preso:!!(c&&c.d&&c.d!==devId())}}).filter(function(x){return x.n&&!x.del}).sort(function(a,b){return a.n.localeCompare(b.n)})}
