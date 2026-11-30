@@ -450,7 +450,7 @@ var NEWS=[["inst","Installazione"],["prep","Preparazione macchine"],["rip","Ripa
 var LS=null;
 try{localStorage.setItem("gla_t","1");localStorage.removeItem("gla_t");LS=localStorage}catch(e){}
 function lsGet(k){try{return LS?LS.getItem(k):null}catch(e){return null}}
-var VER=115,svEl=null;
+var VER=116,svEl=null;
 function svWarn(on){if(!svEl){if(!on)return;svEl=document.createElement("div");svEl.setAttribute("role","alert");svEl.textContent="Salvataggio non riuscito: i dati di questa scheda non sono al sicuro. Salva un backup o genera il PDF adesso.";svEl.style.cssText="position:fixed;left:0;right:0;bottom:0;z-index:50;padding:12px 16px;background:#b3261e;color:#fff;font-weight:600;font-size:15px";document.body.appendChild(svEl)}svEl.hidden=!on}
 function lsSet(k,v){try{if(LS){LS.setItem(k,v);svWarn(0)}}catch(e){svWarn(1)}}
 function tecRm(){return true}
@@ -993,6 +993,8 @@ function arcSave(clr,st){if(st==="fatto"&&!String(S.tec||"").trim()){ui.arc=0;ar
   save();render()},function(){ui.arc=0;arcMsg="Archiviazione non riuscita: scarica un backup dal menù.";render()})}
 function arcApply(r){var s=JSON.parse(JSON.stringify(r.s));s._arc=r.id;s._u=r.u||devId()+"-"+r.id;lsSet("gla_"+r.v,JSON.stringify(s));siSet(r.v,0);PH[r.v]=bkPh(r.ph);phSave(r.v);topMsg="Lavoro riaperto dall'archivio. Quando hai finito usa «Aggiorna nell'archivio» in fondo alla scheda.";location.hash="#"+r.v}
 function arcNote(r){if(r.nt)return r.nt;var v0=view,s0=S,t="";view=r.v;S=mig(r.v,JSON.parse(JSON.stringify(r.s)));try{if(V[r.v].blocks(S).some(function(x){return x.t==="n"}))t=noteText()}catch(e){}view=v0;S=s0;return t}
+/* dall'archivio: mail al magazzino per scaricare dal parco macchine i dispositivi ritirati */
+function arcMail(r){var v0=view,s0=S,u;view=r.v;S=mig(r.v,JSON.parse(JSON.stringify(r.s)));try{u=r.v==="inst"?parcoMail(S):magMail(S)}finally{view=v0;S=s0}mailGo(u)}
 function arcPdf(r,m){var v0=view,s0=S,p0=PH[r.v],out=null;view=r.v;S=mig(r.v,JSON.parse(JSON.stringify(r.s)));PH[r.v]=bkPh(r.ph);
  try{var bl=V[r.v].blocks(S),mt=pdfMeta(bl,r.d);mt.fn=r.n+".pdf";out={u:buildPdf(mt,pdfRows(bl)),fn:r.n+".pdf"}}catch(e){out=null}
  view=v0;S=s0;PH[r.v]=p0;
@@ -1087,8 +1089,9 @@ function arcView(){if(GBK&&GBK.sil&&!GBK.ok&&GBK.st==="send"){GBK=null;gLogin("s
     if(ui.ad===r.id)L.append(confirmBox("Eliminare per sempre «"+r.n+"»? Non si potrà recuperare.","Elimina",function(){arcDel(r.id,function(){ui.ad=0;ui.ao=0;arcMsg="Lavoro eliminato per sempre.";arcView()},function(){ui.ad=0;arcView()})},function(){ui.ad=0;draw()}));return}
    sg.append(btn("on","Riapri",function(){var cur=load(r.v);if(hasData(cur)&&cur._arc!==r.id){ui.ap=r.id;ui.ad=0;draw()}else arcApply(r)}),
     btn("","Copia note",function(){var t=arcNote(r);if(!t){m.textContent="Questo lavoro non ha note per il rapportino.";return}cpy(t,function(){m.textContent="Note copiate."},function(){m.textContent="Copia non riuscita."})}),
-    btn("","PDF",function(){arcPdf(r,m)}),
-    btn("","Elimina",function(){ui.ad=r.id;ui.ap=0;draw()}));
+    btn("","PDF",function(){arcPdf(r,m)}));
+   if(r.v==="rit"||(r.v==="inst"&&r.s&&r.s.rx))sg.append(btn("","Mail scarico parco macchine",function(){arcMail(r)}));
+   sg.append(btn("","Elimina",function(){ui.ad=r.id;ui.ap=0;draw()}));
    L.append(sg);
    if(gdo){var AL=tmAl(r);if(AL.length){var aw=el("div","atgs");aw.setAttribute("aria-label","Allegati");AL.forEach(function(a){var lk=el("a","tgb","📎 "+a.n);lk.href="https://drive.google.com/file/d/"+a.f+"/view";lk.target="_blank";lk.rel="noopener";aw.append(lk)});L.append(aw)}}
    if(gdo&&TG.length){var tr=el("div","atgs");tr.setAttribute("aria-label","Etichette");tmTags().forEach(function(x){var on=tmOn(r,x.id),b=btn("tgb"+(on?" on":""),x.n,function(){tmSet(r,x.id,!on);draw()});b.prepend(tmDot(x.c));b.setAttribute("aria-pressed",on?"true":"false");tr.append(b)});L.append(tr)}
