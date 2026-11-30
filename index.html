@@ -294,7 +294,7 @@ inst:{title:"Installazione",blocks:function(s){
  var n=devN(s),b=[TEC(),DT(),T("cv","CV","Codice contratto"),RVC()].concat(s.rv?[T("rvn","Rivenditore","Nome rivenditore")]:[],[T("cl","Cliente","Nome cliente"),T("se","Sede","Sede"),H("Contratto"),{t:"sw"},G("mon","Monitor presente",["Sì","No"])]),i;
  b.push({t:"cnt"});var rxc=C("rx","Ritiro dispositivo");rxc.memo=1;b.push(rxc);
  if(s.rx){b.push(H("Ritiro dispositivo"),G("x_mo","Motivo",["Dismissione","Sostituzione","Furto","Danneggiata","Altro"]));if(s.x_mo==="Altro")b.push(T("x_mos","Specifica il motivo","Descrivi"));
-  b.push({t:"cnt",p:"x_"},C("x_w1","Dispositivo scollegato da alimentazione e rete"),C("x_w2","Contante rimosso e valigette svuotate in presenza del cliente"),C("x_w3","Chiavi ritirate"),G("x_dn","Danni riscontrati",["No","Sì"]));
+  b.push({t:"cnt",p:"x_"},C("x_w1","Dispositivo scollegato da alimentazione e rete"),C("x_w2","Contante rimosso e valigette svuotate in presenza del cliente"),C("x_w3","Chiavi ritirate"),G("x_dn","Danni riscontrati",["No","Sì"]),{t:"pmail"});
   if(s.x_dn==="Sì")b.push(T("x_dnd","Descrizione dei danni","Descrivi i danni (le foto si allegano in fondo)",1))}
  var swo=s.bo==="Sì"||(s.app&&s.sng!=="Android");
  if(!n&&!swo){b.push({t:"tip",x:"Aggiungi almeno un dispositivo (CI-5, CI-10 o CI-10X) per vedere le fasi dell'installazione. Per installare solo il software accendi SNG Cloud o App SNG Cloud."},NT(),{t:"n"});return b}
@@ -359,7 +359,8 @@ prep:{title:"Preparazione macchine",blocks:function(s){
  else b.push(H(k++ +" · Configurazione software"),C("fcc","FCC alimentato a macchina assemblata"),C("dg",c5?"Eseguito downgrade FCC (modulo monete)":"Eseguito downgrade FCC (su basamento modulo banconote)"),C("bk","Caricato backup di configurazione base FCC"),C("tst","Eseguito test di configurazione"));
  b.push(H(k++ +" · Imballo"));
  if(c5&&!full){t1=C("imb",(+s.dn||1)>1?"Moduli reimballati con nastro SNG":"Modulo monete reimballato con nastro SNG");t1.pl="Reimballo eseguito";b.push(t1);t1=C("ass","Associato a modulo banconote imballato");t1.opt=1;b.push(t1)}
- else{if(full){var kc=c5?"rosse e gialle":"rosse, gialle e blu",kt=C("chv","Chiavi macchina ("+kc+")"+(s.mon==="Sì"?" inserite nella scatola del monitor":""));b.push(kt);
+ else{if(full){b.push(C("adx","Adesivi di assistenza applicati"),C("mtx","Codice impianto applicato"));if(s.mtx&&!(c5&&pm==="Completa")){t1=T("mtD","Codice impianto","Codice impianto");t1.opt=1;b.push(t1)}
+  var kc=c5?"rosse e gialle":"rosse, gialle e blu",kt=C("chv","Chiavi macchina ("+kc+")"+(s.mon==="Sì"?" inserite nella scatola del monitor":""));b.push(kt);
    if(s.mon!=="Sì"){t1=T("chp","Dove sono state messe le chiavi","Es. nella valigetta banconote");t1.opt=1;b.push(t1)}}
   b.push(C("imb","Reimballo eseguito"));
   if(c5)b.push(C("cv","Cavi di alimentazione e rete inseriti nell'imballo"));
@@ -449,7 +450,7 @@ var NEWS=[["inst","Installazione"],["prep","Preparazione macchine"],["rip","Ripa
 var LS=null;
 try{localStorage.setItem("gla_t","1");localStorage.removeItem("gla_t");LS=localStorage}catch(e){}
 function lsGet(k){try{return LS?LS.getItem(k):null}catch(e){return null}}
-var VER=114,svEl=null;
+var VER=115,svEl=null;
 function svWarn(on){if(!svEl){if(!on)return;svEl=document.createElement("div");svEl.setAttribute("role","alert");svEl.textContent="Salvataggio non riuscito: i dati di questa scheda non sono al sicuro. Salva un backup o genera il PDF adesso.";svEl.style.cssText="position:fixed;left:0;right:0;bottom:0;z-index:50;padding:12px 16px;background:#b3261e;color:#fff;font-weight:600;font-size:15px";document.body.appendChild(svEl)}svEl.hidden=!on}
 function lsSet(k,v){try{if(LS){LS.setItem(k,v);svWarn(0)}}catch(e){svWarn(1)}}
 function tecRm(){return true}
@@ -480,6 +481,19 @@ function modInfo(s,p){var t=s[p+"tp"]==="Banconote"?"B":s[p+"tp"]==="Monete"?"C"
 function verT(s,id){var a=String(s[id+"_a"]||"").trim(),n=String(s[id+"_n"]||"").trim();return n?(a?" (da "+a+" a "+n+")":" (versione "+n+")"):(a?" (da "+a+")":"")}
 /* modulo associato: l'altro modulo della stessa macchina, revisionato; collaudo unico */
 /* mail al magazzino: il minimo per la spedizione. Il codice CRM è il prefisso del nome cliente */
+/* Installazione con ritiro: mail al magazzino con le matricole ritirate, per scaricarle dal parco macchine */
+/* destinatari fissi della Mail al magazzino */
+var MAGTO="marco.dessena@sidparma.it,mirko.montecchi@sidparma.it";
+function cvLbl(c){c=String(c||"").trim();return /^CV/i.test(c)?c:"CV "+c}
+function parcoMail(s){var o=[],cl=crm(s.cl),n=devN(s,"x_"),i,mo=s.x_mo==="Altro"&&s.x_mos?s.x_mos:s.x_mo;
+ function L(k,x){x=String(x==null?"":x).trim();if(x)o.push(k+": "+x)}
+ o.push((n>1?"ritirati "+n+" dispositivi":"ritirato un dispositivo")+(mo?" (motivo: "+String(mo).toLowerCase()+")":"")+" in occasione dell'installazione: da scaricare dal parco macchine.","");
+ L("Codice cliente",cl.c);L("Cliente",cl.n);L("CV",s.cv);L("Sede",s.se);
+ for(i=1;i<=n;i++){var px=PX[s["x_m"+i]]||"";o.push("Ritirato"+(n>1?" "+i:"")+": Glory "+(s["x_m"+i]||"…")+" · RBW"+px+"-"+(String(s["x_a"+i]||"").trim()||"…")+" · RCW"+px+"-"+(String(s["x_c"+i]||"").trim()||"…")+(String(s["x_mt"+i]||"").trim()?" · impianto "+String(s["x_mt"+i]).trim():""))}
+ if(!n)o.push("Ritirato: …");if(s.x_dn==="Sì")L("Danni",String(s.x_dnd||"").trim()||"sì");
+ var sogg=["Scarico parco macchine",s.cv?cvLbl(s.cv):""].concat(cl.c?[cl.c]:[],cl.n?[cl.n]:[]).filter(Boolean).join(" · ");
+ o.unshift("Ciao,");o.push("","Grazie"+(String(s.tec||"").trim()?",\n"+String(s.tec).trim():""));
+ return "mailto:"+MAGTO+"?subject="+encodeURIComponent(sogg)+"&body="+encodeURIComponent(o.join("\n"))}
 function magMail(s){var o=[],cl=crm(s.cl),rv=s.rv?crm(s.rvn):null,ss=[],i,t,v=view;
  function L(k,x){x=String(x==null?"":x).trim();if(x)o.push(k+": "+x)}
  function pz(p){var q=[],j;for(j=1;j<=(+s[p+"np"]||0);j++)if(String(s[p+"pz"+j]||"").trim())q.push(String(s[p+"pz"+j]).trim());return q}
@@ -487,29 +501,29 @@ function magMail(s){var o=[],cl=crm(s.cl),rv=s.rv?crm(s.rvn):null,ss=[],i,t,v=vi
  function devs(){var n=devN(s);for(i=1;i<=n;i++){var px=PX[s["m"+i]]||"";o.push("Dispositivo"+(n>1?" "+i:"")+": Glory "+(s["m"+i]||"…")+" · RBW"+px+"-"+(String(s["a"+i]||"").trim()||"…")+" · RCW"+px+"-"+(String(s["c"+i]||"").trim()||"…")+(String(s["mt"+i]||"").trim()?" · impianto "+String(s["mt"+i]).trim():"")+(s["ar"+i]?" · "+arTxt(s["ar"+i]):""))}}
  var sp={"Cliente":"al cliente","Rivenditore":"al rivenditore","Tecnico di zona":"al tecnico di zona"};
  if(v==="rip"){var A=ripAs(s),M=[modInfo(s,"r1_")].concat(A?[modInfo(s,"r2_")]:[]),es=s.r1_es,de=s.r1_de;
-  ss=[es==="Riparato"?"Riparato":es==="Non riparabile"?"Non riparabile":"Riparazione",s.rma?"RMA "+String(s.rma).trim():s.cv?"CV "+String(s.cv).trim():""];
+  ss=[es==="Riparato"?"Riparato":es==="Non riparabile"?"Non riparabile":"Riparazione",s.rma?"RMA "+String(s.rma).trim():s.cv?cvLbl(s.cv):""];
   o.push(es==="Riparato"?"la macchina è stata riparata"+(de==="Spedizione"?" ed è pronta per la spedizione.":"."):es==="Non riparabile"?"la macchina non è riparabile.":"aggiornamento sulla riparazione.","");
   cli();L("RMA",s.rma);if(!s.rma)L("CV",s.cv);o.push("Dispositivo: Glory "+(M[0].m||"…")+" · "+M.map(function(m){return m.full}).join(" · "));
   t=pz("r1_").concat(A?pz("r2_"):[]);if(t.length)L("Pezzi sostituiti",t.join(", "));
   if(es==="Riparato"&&de){L("Destinazione",de==="Spedizione"?"spedizione"+(s.r1_sp?" "+sp[s.r1_sp]:""):de.toLowerCase());if(de==="Spedizione")L("Indirizzo di spedizione",String(s.r1_spa||"").trim()||"…")}}
- else if(v==="inst"){ss=["Installazione",s.cv?"CV "+String(s.cv).trim():""];o.push(s.f4?"installazione completata.":"installazione.","");cli();L("CV",s.cv);L("Sede",s.se);devs();if(String(s.altm||"").trim())L("Materiale fornito",s.altm);
+ else if(v==="inst"){ss=["Installazione",s.cv?cvLbl(s.cv):""];o.push(s.f4?"installazione completata.":"installazione.","");cli();L("CV",s.cv);L("Sede",s.se);devs();if(String(s.altm||"").trim())L("Materiale fornito",s.altm);
   if(s.rx){var nr=devN(s,"x_");for(i=1;i<=nr;i++){var qx=PX[s["x_m"+i]]||"";o.push("Ritirato"+(nr>1?" "+i:"")+": Glory "+(s["x_m"+i]||"…")+" · RBW"+qx+"-"+(String(s["x_a"+i]||"").trim()||"…")+" · RCW"+qx+"-"+(String(s["x_c"+i]||"").trim()||"…")+(String(s["x_mt"+i]||"").trim()?" · impianto "+String(s["x_mt"+i]).trim():""))}if(s.x_dn==="Sì")L("Danni sul ritirato",String(s.x_dnd||"").trim()||"sì")}}
  else if(v==="loc"){var U=locUnits(s),dest=s.cfd||(s.pes==="Non risolto"?s.pde:"");ss=["Intervento in loco",s.rf?"rif. "+String(s.rf).trim():""];
   o.push(dest==="Ritiro per riparazione in laboratorio"?"dispositivo da ritirare per riparazione in laboratorio.":dest==="Nuovo intervento"?"serve un nuovo intervento.":s.cfe==="Tutto OK"?"intervento concluso, dispositivo operativo.":"intervento in loco.","");
   cli();L("Riferimento",s.rf);L("Sede",s.se);o.push("Dispositivo: Glory "+(s.md||"…")+U.filter(function(u){return u.m}).map(function(u){return " · "+u.full}).join("")+(String(s.mt||"").trim()?" · impianto "+String(s.mt).trim():""));
   t=[];U.forEach(function(u){t=t.concat(pz(u.p))});if(t.length)L("Pezzi sostituiti",t.join(", "))}
- else if(v==="prep"&&s.m==="CI-10X"&&prepMode(s)==="Basamenti CI-10X"){ss=["Basamenti CI-10X",s.cvc?"CV "+String(s.cvc).trim():""];
+ else if(v==="prep"&&s.m==="CI-10X"&&prepMode(s)==="Basamenti CI-10X"){ss=["Basamenti CI-10X",s.cvc?cvLbl(s.cvc):""];
   o.push((+s.nb||0)+((+s.nb||0)===1?" basamento CI-10X preparato":" basamenti CI-10X preparati")+(s.bdg&&s.bbk?" (downgrade e backup base eseguiti).":"."),"");if(s.cvc)L("CV",s.cvc)}
- else if(v==="prep"){var c5=s.m==="CI-5"&&prepMode(s)==="Downgrade CI-5";ss=["Preparazione "+(s.m||""),s.cvc?"CV "+String(s.cvc).trim():c5?"downgrade":""];
+ else if(v==="prep"){var c5=s.m==="CI-5"&&prepMode(s)==="Downgrade CI-5";ss=["Preparazione "+(s.m||""),s.cvc?cvLbl(s.cvc):c5?"downgrade":""];
   o.push(s.imb?(c5?"moduli pronti e reimballati.":"macchina pronta e reimballata."):"preparazione in corso.","");L("CV",s.cvc||"da associare");L("Modello",s.m+(c5?" · downgrade FCC":""));
   if(c5){for(i=1;i<=(+s.dn||1);i++)if(String(s[mrk(i)]||"").trim())o.push("Modulo monete "+i+": RCW50-"+String(s[mrk(i)]).trim())}
   else{L("Matricola banconote",prepMat("mtB"));L("Matricola monete",prepMat("mtM"));L("Codice impianto",s.mtD);L("Monitor",s.mon);L("Chiavi",s.mon==="Sì"?"nella scatola del monitor":s.chp)}}
- else if(v==="rit"){ss=["Ritiro dispositivo",s.dv?String(s.dv).toLowerCase():""];o.push((s.dv==="In magazzino"?"dispositivo ricevuto in magazzino":"dispositivo ritirato dal cliente")+(s.mo?" · motivo: "+(s.mo==="Altro"&&s.mos?s.mos:s.mo).toLowerCase():"")+".","");
+ else if(v==="rit"){ss=["Ritiro dispositivo · scarico parco macchine",s.dv?String(s.dv).toLowerCase():""];o.push((s.dv==="In magazzino"?"dispositivo ricevuto in magazzino":"dispositivo ritirato dal cliente")+(s.mo?" (motivo: "+(s.mo==="Altro"&&s.mos?s.mos:s.mo).toLowerCase()+")":"")+": da scaricare dal parco macchine.","");
   cli();L("Riferimento",s.rf);if(s.dv==="In loco")L("Sede",s.se);devs();if(s.dv==="In magazzino"&&s.imb)L("Imballo integro",s.imb);L("Danni",s.dn==="Sì"?(String(s.dnd||"").trim()||"sì"):s.dn==="No"?"nessuno":"")}
  else{ss=[s.tp||"Attività",String(s.ti||"").trim()];o.push((String(s.ti||"").trim()||"attività")+".","");L(s.rf||"Riferimento",s.rc);L("Modello",s.mt);L("Matricola",s.ma);L("Esito",s.es)}
  var sogg=ss.concat(cl.c?[cl.c]:[],cl.n?[cl.n]:[]).filter(Boolean).join(" · ");
  o.unshift("Ciao,");o.push("","Grazie"+(String(s.tec||"").trim()?",\n"+String(s.tec).trim():""));
- return "mailto:?subject="+encodeURIComponent(sogg)+"&body="+encodeURIComponent(o.join("\n"))}
+ return "mailto:"+MAGTO+"?subject="+encodeURIComponent(sogg)+"&body="+encodeURIComponent(o.join("\n"))}
 function ripRif(s){var r=String(s.rma||"").trim(),c=String(s.cv||"").trim();return r?"RMA: "+r:c?"CV: "+c:"RMA: …"}
 function ripAs(s){return (+s.rn||1)===2&&!!s.rva}
 function ripEnd(b,s,p,hd,cnt){b.push(hd,C(p+"acc","Test di accensione"),C(p+"res","Reset"),C(p+"cnt",cnt),G(p+"es","Esito",["Riparato","Non riparabile"]));
@@ -811,7 +825,7 @@ function pdfRows(bl){var r=[];bl.forEach(function(x){
 function fmtDate(dt){return p2(dt.getDate())+"/"+p2(dt.getMonth()+1)+"/"+dt.getFullYear()+" "+p2(dt.getHours())+":"+p2(dt.getMinutes())}
 function pdfMeta(bl,when){var pr=prog(bl,S,0),dt=when?new Date(when):new Date();
  var tt={inst:"Checklist installazione Glory",prep:"Checklist preparazione macchine Glory",rip:"Checklist riparazione Glory",loc:"Checklist intervento in loco Glory",altro:"Attività Glory",rit:"Ritiro dispositivo Glory"},
-  hl={inst:["CV: "+(S.cv||"-")].concat(S.rv?["Rivenditore: "+(S.rvn||"-")]:[],["Cliente: "+(S.cl||"-"),"Sede: "+(S.se||"-")]),prep:["CV: "+(S.cvc||"da associare")].concat(prepMode(S)==="Completa"&&prepMat("mtB")?["Matricola banconote: "+prepMat("mtB")]:[],prepMode(S)==="Completa"&&prepMat("mtM")?["Matricola monete: "+prepMat("mtM")]:[],prepMode(S)==="Completa"&&S.mtD?["Codice impianto: "+S.mtD]:[]),rip:[S.rma||!S.cv?"RMA: "+(S.rma||"-"):"CV: "+S.cv].concat(S.rv?["Rivenditore: "+(S.rvn||"-")]:[],S.cl?["Cliente: "+S.cl]:[]),loc:["Riferimento: "+(S.rf||"-")].concat(S.rv?["Rivenditore: "+(S.rvn||"-")]:[],["Cliente: "+(S.cl||"-"),"Sede: "+(S.se||"-")]),altro:[(S.tp||"Attività")+(S.ti?": "+S.ti:""),S.rf?S.rf+": "+(S.rc||"-"):"Riferimento: -"]};
+  hl={inst:["CV: "+(S.cv||"-")].concat(S.rv?["Rivenditore: "+(S.rvn||"-")]:[],["Cliente: "+(S.cl||"-"),"Sede: "+(S.se||"-")]),prep:["CV: "+(S.cvc||"da associare")].concat(prepMode(S)==="Completa"&&prepMat("mtB")?["Matricola banconote: "+prepMat("mtB")]:[],prepMode(S)==="Completa"&&prepMat("mtM")?["Matricola monete: "+prepMat("mtM")]:[],S.mtD?["Codice impianto: "+S.mtD]:[]),rip:[S.rma||!S.cv?"RMA: "+(S.rma||"-"):"CV: "+S.cv].concat(S.rv?["Rivenditore: "+(S.rvn||"-")]:[],S.cl?["Cliente: "+S.cl]:[]),loc:["Riferimento: "+(S.rf||"-")].concat(S.rv?["Rivenditore: "+(S.rvn||"-")]:[],["Cliente: "+(S.cl||"-"),"Sede: "+(S.se||"-")]),altro:[(S.tp||"Attività")+(S.ti?": "+S.ti:""),S.rf?S.rf+": "+(S.rc||"-"):"Riferimento: -"]};
  hl.rit=["Riferimento: "+(S.rf||"-")].concat(S.rv?["Rivenditore: "+(S.rvn||"-")]:[],["Cliente: "+(S.cl||"-")],S.dv==="In loco"?["Sede: "+(S.se||"-")]:[],["Ritiro: "+(S.dv||"-")+(S.mo?" · "+(S.mo==="Altro"&&S.mos?S.mos:S.mo):"")]);
  hl[view]=["Tecnico: "+(S.tec||"-"),"Data intervento: "+(dIt(S.dt)||dIt(day()))].concat(hl[view]);
  return {title:tt[view],date:fmtDate(dt),
@@ -1317,6 +1331,7 @@ function render(){
   else if(x.t==="sel"){var fs=el("div","fld"),se=document.createElement("select"),o0=el("option","","Seleziona");fs.append(el("label",0,x.x));o0.value="";se.append(o0);se.setAttribute("aria-label",x.x);
    x.o.forEach(function(v){var op=el("option","",v+(v==="1"?" ora":" ore"));op.value=v;if(S[x.id]===v)op.selected=true;se.append(op)});
    se.onchange=function(){S[x.id]=se.value||0;save();render()};fs.dataset.id=x.id;fs.append(se);app.append(fs)}
+  else if(x.t==="pmail"){var pb=btn("reset tight","Mail al magazzino · scarico parco macchine",function(){mailGo(parcoMail(S))});pb.dataset.id="pmail";app.append(pb)}
   else if(x.t==="n"){app.append(el("h2",0,"Note rapportino"));noteTa=el("textarea");noteTa.readOnly=true;noteTa.style.minHeight="300px";noteTa.value=noteText();noteTa.setAttribute("aria-label","Note per il rapportino");
    var cm=el("div"),cb=btn("reset ac","Copia note",function(){tryCopy(cb,cm)});cb.style.marginTop="10px";app.append(noteTa,cb,cm);
    app.append(btn("reset tight","Mail al magazzino",function(){mailGo(magMail(S))}));pdfBox()}
