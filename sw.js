@@ -1,6 +1,6 @@
 /* Glory · Attività tecniche — service worker (funzionamento offline)
    Quando pubblichi una nuova versione: aumenta il numero qui sotto, VER in index.html e "ver" in version.json (tutti uguali). */
-const CACHE = "glory-v112";
+const CACHE = "glory-v113";
 const SHARE = "glory-share";
 const FILES = ["./", "index.html", "shared.js", "manifest.webmanifest", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "pdf.min.mjs", "pdf.worker.min.mjs"];
 
@@ -37,6 +37,13 @@ self.addEventListener("fetch", e => {
   if (e.request.method !== "GET") return;
   if (u.origin !== location.origin) return;
   if (e.request.cache === "no-store" || u.pathname.endsWith("version.json")) return; // controllo aggiornamenti: sempre dalla rete
+  /* aperta dall'estensione o dal tasto del CRM (?ext=1): prima la versione dalla rete, così è sempre aggiornata */
+  if (e.request.mode === "navigate" && u.searchParams.has("ext")) {
+    e.respondWith(caches.open(CACHE).then(c => fetch(e.request, { cache: "no-store" })
+      .then(r => { if (r && r.ok) c.put("index.html", r.clone()); return r; })
+      .catch(() => c.match("index.html"))));
+    return;
+  }
   e.respondWith(
     caches.open(CACHE).then(c =>
       c.match(e.request, { ignoreSearch: true }).then(hit => {
