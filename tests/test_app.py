@@ -164,8 +164,9 @@ def test_installa_da_preparazione(telefono):
 def test_mail_cliente_dal_crm_chiede_conferma(telefono):
     """Email del cliente dal CRM: serve la conferma del cliente; scritta a mano no. Non va nel PDF."""
     pg = telefono.apri("#inst")
-    pg.evaluate("S={cl:'Prova',eml:'info@prova.it',emlCrm:1};PH.inst=[{n:'DDT.jpg',w:1,h:1,th:'data:image/jpeg;base64,AA==',tn:'',b:''}];save();render();1")
-    assert "Mail confermata dal cliente" in pg.inner_text("#app")
+    pg.evaluate("S={cl:'Prova',n:1,m1:'CI-10X',eml:'info@prova.it',emlCrm:1};PH.inst=[{n:'DDT.jpg',w:1,h:1,th:'data:image/jpeg;base64,AA==',tn:'',b:''}];save();render();1")
+    ids = pg.evaluate("V.inst.blocks(S).map(function(x){return x.id||x.t})")
+    assert ids.index("eml") > ids.index("f4") and "emlok" in ids and "ddts" in ids
     pg.get_by_role("button", name="📤 Invia DDT al cliente").click()
     assert "falla confermare" in pg.inner_text("#app")
     assert "info@prova.it" not in pg.evaluate("JSON.stringify(pdfRows(V.inst.blocks(S)))")
@@ -179,4 +180,16 @@ def test_ddt_cartaceo_nel_pdf(telefono):
     assert "DDT cartaceo" not in pg.evaluate("JSON.stringify(pdfRows(V.inst.blocks(S)))")
     pg.evaluate("S.ddtc=1;save();render();1")
     assert "DDT cartaceo firmato e consegnato al cliente" in pg.evaluate("JSON.stringify(pdfRows(V.inst.blocks(S)))")
+    telefono.nessun_errore()
+
+
+def test_installazione_mail_magazzino_richiesta_ddt(telefono):
+    """Installazione: la Mail al magazzino è in alto e chiede il DDT; in fondo non c'è più."""
+    pg = telefono.apri("#inst")
+    assert pg.locator("button.magb").count() == 1
+    u = pg.evaluate("S={cv:'CV-5216',cl:'A-1 - BAR',se:'Roma',n:1,m1:'CI-10X',a1:'123',c1:'456'};save();render();magMail(S)")
+    import urllib.parse as up
+    u = up.unquote(u)
+    assert "Richiesta DDT · Installazione · CV-5216" in u and "preparare il DDT" in u and "RBW" in u
+    assert pg.get_by_role("button", name="Mail al magazzino", exact=True).count() == 0
     telefono.nessun_errore()
