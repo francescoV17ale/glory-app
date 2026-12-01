@@ -130,3 +130,32 @@ def test_versioni_allineate():
     vj = json.loads((ROOT / "version.json").read_text(encoding="utf-8"))["ver"]
     sw = int(re.search(r'CACHE = "glory-v(\d+)"', (ROOT / "sw.js").read_text(encoding="utf-8")).group(1))
     assert ver == vj == sw, "Versioni diverse: index.html %s, version.json %s, sw.js %s" % (ver, vj, sw)
+
+
+def test_dotazione_e_avviso_voci_importanti(telefono):
+    """Dotazione in cima alla scheda (promemoria); in pulizia le voci ★ avvisano al passo successivo."""
+    pg = telefono.apri("#inst")
+    assert "Dotazione · 0 di" in pg.inner_text("#app")
+    pg = telefono.apri("#loc")
+    pg.evaluate("S.sc='Pulizia e revisione';save();lsSet('gla_vista','passi');render()")
+    assert "importanti mancanti" in pg.inner_text("#app")
+    pg.get_by_role("button", name="Avanti").first.click()
+    assert "Non hai spuntato" in pg.inner_text(".ovl")
+    pg.get_by_role("button", name="Prosegui lo stesso").click()
+    assert pg.evaluate("curStep()") == 1
+    pg.evaluate("lsSet('gla_vista','unica')")
+    telefono.nessun_errore()
+
+
+def test_installa_da_preparazione(telefono):
+    """Tasto «Installa» su una Preparazione completa: nuova Installazione con CV, modello, codice impianto e adesivi."""
+    pg = telefono.apri("#prep")
+    pg.evaluate("S={tec:'Prova',m:'CI-10X',pt:'Completa',cvc:'CV-1234',mtD:'IMP1',adx:1,mtx:1};save();render()")
+    pg.get_by_role("button", name="🔧 Installa questa macchina").click()
+    if pg.locator(".ovl").count():
+        pg.get_by_role("button", name="Sostituisci").click()
+    pg.wait_for_timeout(500)
+    s = _scheda_inst(pg)
+    assert s.get("cv") == "CV-1234" and s.get("m1") == "CI-10X" and s.get("mt1") == "IMP1" and s.get("adx") == 1
+    assert "Da Preparazione" in pg.inner_text("#app")
+    telefono.nessun_errore()

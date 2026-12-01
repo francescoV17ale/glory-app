@@ -134,7 +134,7 @@ a.b{display:inline-flex;align-items:center;text-decoration:none;color:var(--tx)}
  <button class="b" id="nwlb" type="button">+ Nuovo lavoro</button>
  <button class="b" id="rmab" type="button">Genera RMA</button>
   <button class="b" id="tagb" type="button">Etichette</button>
- <button class="b" id="sqb" type="button">Squadra</button>
+ <button class="b" id="sqb" type="button">Squadra</button><button class="b" id="dotb" type="button">Dotazione</button>
  <button class="b" id="anb" type="button">Analisi</button>
  <button class="b" id="csv" type="button">Esporta Excel</button>
  <button class="b" id="bak" type="button" title="Salva archivio, etichette e note in un file (per ripristinarlo usa Importa file)">Salva tutto</button>
@@ -292,12 +292,12 @@ window.addEventListener("focus",function(){if(GDON&&!gTokC()&&navigator.onLine&&
    Ogni PC scrive solo il suo file _archivio/_team-<codice PC>.json e legge quelli degli altri:
    nessuno sovrascrive il lavoro di un collega. Per ogni voce vince la modifica più recente. */
 var COL=["#c23b22","#d97706","#ca8a04","#1f7a4d","#0f766e","#1f5f99","#6d28d9","#be185d","#5b6770"];
-var TEAM={defs:{},tg:{},cm:{},hid:{},sp:{},al:{},pr:{},sq:{},sqc:{}},PCID="",NOME="";
-function teamFix(t){t=t&&typeof t==="object"?t:{};function o(k){return t[k]&&typeof t[k]==="object"?t[k]:{}}return {defs:o("defs"),tg:o("tg"),cm:o("cm"),hid:o("hid"),sp:o("sp"),al:o("al"),pr:o("pr"),sq:o("sq"),sqc:o("sqc")}}
+var TEAM={defs:{},tg:{},cm:{},hid:{},sp:{},al:{},pr:{},sq:{},sqc:{},dot:{}},PCID="",NOME="";
+function teamFix(t){t=t&&typeof t==="object"?t:{};function o(k){return t[k]&&typeof t[k]==="object"?t[k]:{}}return {defs:o("defs"),tg:o("tg"),cm:o("cm"),hid:o("hid"),sp:o("sp"),al:o("al"),pr:o("pr"),sq:o("sq"),sqc:o("sqc"),dot:o("dot")}}
 function teamDef(){var n=["Da fatturare","Garanzia","Cliente critico","Da richiamare","Ricambio in ordine","Macchina problematica"],c=[1,5,0,2,6,7],d={};
- n.forEach(function(x,i){d["t"+(i+1)]={n:x,c:COL[c[i]],o:i,ts:0}});return {defs:d,tg:{},cm:{},hid:{},sp:{},al:{},pr:{},sq:{},sqc:{}}}
+ n.forEach(function(x,i){d["t"+(i+1)]={n:x,c:COL[c[i]],o:i,ts:0}});return {defs:d,tg:{},cm:{},hid:{},sp:{},al:{},pr:{},sq:{},sqc:{},dot:{}}}
 /* unisce due stati: per ogni voce tiene quella con ts più recente; restituisce 1 se è cambiato qualcosa */
-function teamMerge(o){o=teamFix(o);var ch=0;["defs","tg","cm","hid","sp","al","pr","sq","sqc"].forEach(function(k){Object.keys(o[k]).forEach(function(id){var a=TEAM[k][id],b=o[k][id];if(b&&(!a||(+b.ts||0)>(+a.ts||0))){TEAM[k][id]=b;ch=1}})});return ch}
+function teamMerge(o){o=teamFix(o);var ch=0;["defs","tg","cm","hid","sp","al","pr","sq","sqc","dot"].forEach(function(k){Object.keys(o[k]).forEach(function(id){var a=TEAM[k][id],b=o[k][id];if(b&&(!a||(+b.ts||0)>(+a.ts||0))){TEAM[k][id]=b;ch=1}})});return ch}
 var tmT=null;
 function teamSave(){cfg("team",TEAM);clearTimeout(tmT);tmT=setTimeout(teamDir,800)}
 function teamDir(){gTeam();return Promise.resolve()}
@@ -337,6 +337,19 @@ function squadDlg(){var ov=el("div","ov"),d=el("div","dlg");ov.setAttribute("rol
   var r2=el("div","er"),inp=document.createElement("input");inp.type="text";inp.placeholder="Nome e cognome";inp.setAttribute("aria-label","Nuovo nome");
   var add=btn("b sm ac","Aggiungi",function(){var n=inp.value.trim();if(!n)return;if(squadNames().some(function(x){return x.n.toLowerCase()===n.toLowerCase()})){inp.value="";return}var id="q"+Date.now().toString(36);TEAM.sq[id]={n:n,ts:Date.now()};teamSave();body()});
   inp.onkeydown=function(e){if(e.key==="Enter")add.click()};r2.append(inp,add);d.append(r2);var rw=el("div","az");rw.style.marginTop="12px";rw.append(btn("b","Chiudi",close));d.append(rw);inp.focus()}
+ body();ov.append(d);document.body.append(ov)}
+/* Dotazione: kit base da avere con sé per tipo di intervento (liste di squadra; nell'app è un promemoria prima di partire) */
+function dotDlg(){var ov=el("div","ov"),d=el("div","dlg");ov.setAttribute("role","dialog");ov.setAttribute("aria-modal","true");function close(){ov.remove();draw()}ov.onclick=function(e){if(e.target===ov)close()};
+ function put(k,l){TEAM.dot[k]={l:l,ts:Date.now(),a:NOME||""};teamSave();body()}
+ function body(){d.textContent="";d.append(el("h2",0,"Dotazione"),el("p","st","Kit base da avere con sé per tipo di intervento. Nell'app compare in cima alla scheda come promemoria prima di partire. ★ = importante: se non è spuntata, l'app avvisa (senza bloccare)."));
+  DOTK.forEach(function(K){var k=K[0],L=dotList(TEAM,k);d.append(el("h3",0,K[1]));if(!L.length)d.append(el("p","st","Nessuna voce: la riga non compare nell'app."));
+   L.forEach(function(x,i){var row=el("div","er");row.append(btn("lnk",x.s?"★":"☆",function(){var n=L.slice();n[i]={t:x.t,s:x.s?0:1};if(!n[i].s)delete n[i].s;put(k,n)}),el("span",0," "+x.t+" "));
+    if(i>0)row.append(btn("lnk","↑",function(){var n=L.slice();n.splice(i-1,0,n.splice(i,1)[0]);put(k,n)}));
+    row.append(btn("lnk","Togli",function(){put(k,L.filter(function(_,j){return j!==i}))}));d.append(row)});
+   var r2=el("div","er"),inp=document.createElement("input");inp.type="text";inp.placeholder="Nuova voce";inp.setAttribute("aria-label","Nuova voce per "+K[1]);
+   var add=btn("b sm ac","Aggiungi",function(){var t=inp.value.trim();if(!t)return;if(L.some(function(x){return x.t.toLowerCase()===t.toLowerCase()})){inp.value="";return}put(k,L.concat({t:t}))});
+   inp.onkeydown=function(e){if(e.key==="Enter")add.click()};r2.append(inp,add);d.append(r2)});
+  var rw=el("div","az");rw.style.marginTop="12px";rw.append(btn("b","Chiudi",close));d.append(rw)}
  body();ov.append(d);document.body.append(ov)}
 function nomeApp(){try{if(NOME&&!(localStorage.getItem("gla_tec")||"").trim())localStorage.setItem("gla_tec",NOME)}catch(e){}}
 function chiediNome(ok){var Q=squadNames();if(!Q.length){var n=prompt("Il tuo nome:",NOME||"");if(n==null)return;n=n.trim();if(!n){alert("Il nome è obbligatorio.");return}NOME=n;cfg("nome",NOME);nomeApp();nomeLab();if(ok)ok();return}
@@ -517,7 +530,7 @@ function dett(h){var d=$("det");d.textContent="";var r=L.filter(function(x){retu
  var s=r.s||{};d.append(el("h2",0,r.n||"Senza nome"),el("div","sub",TIT[r.v]+" · "+(stato(r)==="fatto"?"concluso":stato(r)==="corso"?"in corso":"in attesa")+" · archiviato il "+dIt(r.d)+(hid(r)?" · eliminato da "+(TEAM.hid[r.u].a||"?"):"")));
  if(r.mod&&r.mod.length){var lm=r.mod[r.mod.length-1],md=el("div","mods");md.append(el("span",0,"✎ Modificato da "+(lm.a||"?")+" il "+dIt(lm.ts)+" alle "+new Date(lm.ts).toLocaleTimeString("it-IT",{hour:"2-digit",minute:"2-digit"})));
   if(r.mod.length>1){var dm=el("details");dm.append(el("summary",0,"Tutte le modifiche ("+r.mod.length+")"));r.mod.slice().reverse().forEach(function(x){dm.append(el("div",0,(x.a||"?")+" · "+dIt(x.ts)+" "+new Date(x.ts).toLocaleTimeString("it-IT",{hour:"2-digit",minute:"2-digit"})))});md.append(dm)}d.append(md)}
- var az=el("div","az"),pv=el("div","pdfv");pv.hidden=true;az.append(btn("b sm","✎ Modifica",function(){modifica(r)}),btn("b sm","PDF",function(){pdfLav(r,pv)}),btn("b sm","Mail al magazzino",function(){mailLav(r)}));if(r.v==="inst"&&r.s&&r.s.rx)az.append(btn("b sm","Mail scarico parco macchine",function(){mailLav(r,1)}));
+ var az=el("div","az"),pv=el("div","pdfv");pv.hidden=true;if(r.v==="prep"&&prepFull(r.s))az.append(btn("b sm","🔧 Installa",function(){var T=tecL(r);nuovoLav("inst",prepInst(r.s,{d:r.d,a:T[T.length-1]||"",u:r.u}))}));az.append(btn("b sm","✎ Modifica",function(){modifica(r)}),btn("b sm","PDF",function(){pdfLav(r,pv)}),btn("b sm","Mail al magazzino",function(){mailLav(r)}));if(r.v==="inst"&&r.s&&r.s.rx)az.append(btn("b sm","Mail scarico parco macchine",function(){mailLav(r,1)}));
  az.append(GDON?btn("b sm","Rimetti in arrivo",function(){rimetti(r)}):btn("b sm","Scheda da riprendere",function(){riprendi(r)}));
  az.append(
   hid(r)?btn("b sm","Ripristina",function(){TEAM.hid[r.u]={on:0,ts:Date.now(),a:NOME};teamSave();draw()}):btn("b sm dgb","Elimina",function(){if(!confirm("Eliminare «"+(r.n||"lavoro")+"» per tutta la squadra?\nSi può ripristinare da Stato › Eliminati."))return;TEAM.hid[r.u]={on:1,ts:Date.now(),a:NOME};teamSave();F.sel=null;draw()}));d.append(az,pv);
@@ -566,10 +579,10 @@ function nuovoDlg(){var ov=el("div","ov"),d=el("div","dlg");ov.setAttribute("rol
  d.append(el("h2",0,"Nuovo lavoro"),el("p","st","Lo compili qui e va «In arrivo»: un tecnico lo prende dall'app e lo completa."));var w=el("div","nwg");
  ["inst","prep","rip","loc","altro","rit"].forEach(function(v){w.append(btn("b",TIT[v],function(){ov.remove();if(!NOME)chiediNome(function(){nuovoLav(v)});else nuovoLav(v)}))});
  var az=el("div","az");az.append(btn("b","Annulla",function(){ov.remove()}));d.append(w,az);ov.append(d);document.body.append(ov)}
-function nuovoLav(v){var ov=el("div","ov edov"),d=el("div","edw"),bar=el("div","edb"),f=document.createElement("iframe");ov.setAttribute("role","dialog");ov.setAttribute("aria-modal","true");
+function nuovoLav(v,s0){var ov=el("div","ov edov"),d=el("div","edw"),bar=el("div","edb"),f=document.createElement("iframe");ov.setAttribute("role","dialog");ov.setAttribute("aria-modal","true");
  bar.append(el("b",0,"Nuovo lavoro · "+TIT[v]));bar.append(btn("b","Annulla",function(){if(confirm("Chiudere senza salvare?"))ov.remove()}),btn("b ac","Metti in arrivo",salva));
  f.src="../index.html?edit=1";window.addEventListener("message",function onm(e){if(!document.body.contains(ov)){window.removeEventListener("message",onm);return}if(e.source===f.contentWindow&&e.data==="glory-edit-save")salva()});f.title="Nuovo lavoro";d.append(bar,f);ov.append(d);document.body.append(ov);
- f.onload=function(){var n=0;(function t(){var w=f.contentWindow;if(w&&w.edReady&&w.edOpen){w.edOpen({v:v,s:{},ph:[]})}else if(++n>80){say("Scheda non disponibile: apri il programma con internet almeno una volta.",1);ov.remove()}else setTimeout(t,100)})()};
+ f.onload=function(){var n=0;(function t(){var w=f.contentWindow;if(w&&w.edReady&&w.edOpen){w.edOpen({v:v,s:s0||{},ph:[]})}else if(++n>80){say("Scheda non disponibile: apri il programma con internet almeno una volta.",1);ov.remove()}else setTimeout(t,100)})()};
  function salva(){var x;try{x=f.contentWindow.edGet()}catch(e){say("Salvataggio non riuscito.",1);return}
   var sx=x.s||{};delete sx.tec;delete sx._tp;if(!Object.keys(sx).some(function(k){var y=sx[k];return y!==""&&y!=null&&y!==false&&!(Array.isArray(y)&&!y.length)})){say("Scheda vuota: compila almeno il cliente.",1);return}
   var now=Date.now(),r={id:now,u:"pc-"+(PCID||"pc")+"-"+now.toString(36),v:v,d:now,n:x.n||TIT[v],s:sx,ph:x.ph||[],st:"attesa",tec:"",arr:{a:NOME,ts:now,pass:1,bz:1},imp:now};
@@ -653,7 +666,7 @@ function salvaTutto(){if(!L.length){say("Archivio vuoto.",1);return}say("Preparo
 /* ---------- avvio ---------- */
 $("fi").onchange=function(){if(this.files.length)importa(this.files);this.value=""};
 $("q").oninput=function(){F.q=this.value;F.sel=null;F.frq=0;draw()};
-$("dirb").onclick=collega;$("sync").onclick=function(){gSync(1)};$("csv").onclick=csv;$("tagb").onclick=tagEditor;$("rmab").onclick=rmaDlg;$("nwlb").onclick=nuovoDlg;$("sqb").onclick=squadDlg;$("fbt").onclick=function(){document.body.classList.add("fopen")};
+$("dirb").onclick=collega;$("sync").onclick=function(){gSync(1)};$("csv").onclick=csv;$("tagb").onclick=tagEditor;$("rmab").onclick=rmaDlg;$("nwlb").onclick=nuovoDlg;$("sqb").onclick=squadDlg;$("dotb").onclick=dotDlg;$("fbt").onclick=function(){document.body.classList.add("fopen")};
 document.querySelector("header").addEventListener("click",function(e){var b=e.target.closest(".b");if(b&&b.id!=="menub"&&document.body.classList.contains("mopen")){document.body.classList.remove("mopen");$("menub").setAttribute("aria-expanded","false")}});
 $("menub").onclick=function(){var o=document.body.classList.toggle("mopen");this.setAttribute("aria-expanded",o?"true":"false")};
 var FROMAPP=0;try{if(/[?&]app=1/.test(location.search))sessionStorage.setItem("gla_fromapp","1");FROMAPP=sessionStorage.getItem("gla_fromapp")==="1"}catch(e){}$("anb").onclick=analisi;/* Home: aperto dall'app torna alla home dell'app, altrimenti all'elenco con i filtri di partenza */

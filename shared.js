@@ -38,3 +38,18 @@ function rmaGen(s){var src=crm((s.rv&&String(s.rvn||"").trim())?s.rvn:s.cl).n,
  l3=String(src||"").normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^A-Za-z]/g,"").slice(0,3).toUpperCase(),
  num=[PX[s.r1_md],String(s.r1_mat||"").trim()].filter(Boolean).join("-"),er=String(s.r1_er||"").replace(/\s+/g,"").toUpperCase();
  return [l3,num,er].filter(Boolean).join("-")}
+
+/* ---------- Dotazione: kit base da avere con sé prima di partire (liste di squadra, modificabili dal programma PC) ---------- */
+var DOTK=[["inst","Installazione"],["rip","In loco · riparazione moduli"],["pul","In loco · pulizia e revisione"]];
+var DOTDEF={inst:[{t:"Cavi di rete di varie misure (scorta)"},{t:"Cavi di alimentazione (scorta)"},{t:"Ciabatta 5 prese"},{t:"Alimentatore monitor (scorta)"},{t:"Carrettino trasporto Glory"},{t:"Chiavi e manuali del dispositivo"}],
+ rip:[{t:"Compressore o bombolette di aria compressa",s:1}],
+ pul:[{t:"Compressore",s:1},{t:"Aspiratore",s:1}]};
+/* T = oggetto squadra (TEAM o tmLoad()); restituisce [{t,s}] */
+function dotList(T,k){var d=T&&T.dot&&T.dot[k];if(d&&Array.isArray(d.l))return d.l.filter(function(x){return x&&String(x.t||"").trim()});return (DOTDEF[k]||[]).slice()}
+
+/* ---------- Preparazione completa → Installazione (tasto «Installa») ---------- */
+function prepFull(s){s=s||{};if(!s.m)return false;var pt=s.pt==="Downgrade FCC"?"Downgrade CI-5":(s.pt||(s.cfull?"Completa":""));return s.m==="CI-5"?pt==="Completa":pt!=="Basamenti CI-10X"}
+/* s = scheda Preparazione; info = {d: data, a: tecnico, u: codice lavoro}; restituisce lo stato di una nuova Installazione */
+function prepInst(s,info){s=s||{};info=info||{};var o={n:1,m1:s.m},v=function(k){return String(s[k]||"").trim()};
+ if(v("cvc"))o.cv=v("cvc");if(v("mtB"))o.a1=v("mtB");if(v("mtM"))o.c1=v("mtM");if(v("mtD"))o.mt1=v("mtD");if(s.mon)o.mon=s.mon;if(s.adx)o.adx=1;if(s.mtx)o.mtx=1;
+ o._dap={d:+info.d||0,a:String(info.a||s.tec||"").trim(),u:info.u||"",chv:s.chv?1:0};return o}
