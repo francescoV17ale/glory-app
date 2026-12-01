@@ -294,7 +294,7 @@ function TEC(){return T("tec","Tecnico","Nome del tecnico che esegue l'intervent
 var PX={"CI-5":"50","CI-10":"100","CI-10X":"200"};
 var V={
 inst:{title:"Installazione",blocks:function(s){
- var n=devN(s),b=[{t:"dot"},TEC(),{t:"col"},DT(),T("cv","CV","Codice contratto"),RVC()].concat(s.rv?[T("rvn","Rivenditore","Nome rivenditore")]:[],[T("cl","Cliente","Nome cliente"),T("se","Sede","Sede"),H("Contratto"),{t:"sw"},G("mon","Monitor presente",["Sì","No"])]),i;
+ var n=devN(s),b=[{t:"dot"},TEC(),{t:"col"},DT(),T("cv","CV","Codice contratto"),RVC()].concat(s.rv?[T("rvn","Rivenditore","Nome rivenditore")]:[],[T("cl","Cliente","Nome cliente"),T("se","Sede","Sede")],emlB(s),[H("Contratto"),{t:"sw"},G("mon","Monitor presente",["Sì","No"])]),i;
  b.push({t:"cnt"});var rxc=C("rx","Ritiro dispositivo");rxc.memo=1;b.push(rxc);
  if(s.rx){b.push(H("Ritiro dispositivo"),G("x_mo","Motivo",["Dismissione","Sostituzione","Furto","Danneggiata","Altro"]));if(s.x_mo==="Altro")b.push(T("x_mos","Specifica il motivo","Descrivi"));
   b.push({t:"cnt",p:"x_"},C("x_w1","Dispositivo scollegato da alimentazione e rete"),C("x_w2","Contante rimosso e valigette svuotate in presenza del cliente"),C("x_w3","Chiavi ritirate"),G("x_dn","Danni riscontrati",["No","Sì"]),{t:"pmail"});
@@ -453,7 +453,7 @@ var NEWS=[["inst","Installazione"],["prep","Preparazione macchine"],["rip","Ripa
 var LS=null;
 try{localStorage.setItem("gla_t","1");localStorage.removeItem("gla_t");LS=localStorage}catch(e){}
 function lsGet(k){try{return LS?LS.getItem(k):null}catch(e){return null}}
-var VER=120,svEl=null;
+var VER=121,svEl=null;
 function svWarn(on){if(!svEl){if(!on)return;svEl=document.createElement("div");svEl.setAttribute("role","alert");svEl.textContent="Salvataggio non riuscito: i dati di questa scheda non sono al sicuro. Salva un backup o genera il PDF adesso.";svEl.style.cssText="position:fixed;left:0;right:0;bottom:0;z-index:50;padding:12px 16px;background:#b3261e;color:#fff;font-weight:600;font-size:15px";document.body.appendChild(svEl)}svEl.hidden=!on}
 function lsSet(k,v){try{if(LS){LS.setItem(k,v);svWarn(0)}}catch(e){svWarn(1)}}
 function tecRm(){return true}
@@ -517,6 +517,27 @@ function installa(src,info){var o=prepInst(src,info),go=function(){var tc=String
  if(hasData(load("inst")))askBox("C\u2019è già un\u2019Installazione in corso: sostituirla con quella dalla Preparazione? Quella in corso va persa se non l\u2019hai archiviata.","Sostituisci",go);else go()}
 function askBox(msg,yes,ok){var ov=el("div","ovl"),d=el("div","dlg");ov.setAttribute("role","dialog");ov.setAttribute("aria-modal","true");d.append(el("p",0,msg));var sg=el("div","seg");sg.append(btn("dgf",yes,function(){ov.remove();ok()}),btn("","Annulla",function(){ov.remove()}));d.append(sg);ov.append(d);document.body.append(ov)}
 function dapBox(){if(view!=="inst"||!S._dap)return;var x=S._dap;app.append(el("div","box nb","Da Preparazione"+(x.d?" del "+fmtDate(new Date(x.d)).slice(0,10):"")+(x.a?" ("+x.a+")":"")+": CV, modello, matricole, codice impianto e adesivi ripresi da lì."))}
+/* ---------- DDT: resta nella scheda (pagine tra gli allegati e nel PDF) e si può inviare al cliente ---------- */
+function emlB(s){var t=T("eml","Email cliente","Per inviare il DDT al cliente");t.opt=1;var b=[t];if(s.emlCrm){var c=C("emlok","Mail confermata dal cliente");c.memo=1;b.push(c)}b.push({t:"ddts"});return b}
+function ddtHas(){return (PH.inst||[]).some(function(f){return /^DDT/.test(f.n)})}
+function ddtKeep(f){var nm=String(f.name||"DDT.pdf");f.arrayBuffer().then(function(buf){
+  try{if(IDB){var t=IDB.transaction("ph","readwrite");t.objectStore("ph").put({n:nm,b:buf.slice(0)},"ddt_inst")}}catch(e){}
+  return loadPdfJs().then(function(lib){return lib.getDocument({data:new Uint8Array(buf)}).promise}).then(function(doc){var out=[],ch=Promise.resolve(),N=Math.min(doc.numPages,4);
+   for(var n=1;n<=N;n++)(function(n){ch=ch.then(function(){return doc.getPage(n)}).then(function(pg){var v0=pg.getViewport({scale:1}),sc=Math.min(2,1400/v0.width),vp=pg.getViewport({scale:sc}),cv=document.createElement("canvas");cv.width=Math.round(vp.width);cv.height=Math.round(vp.height);
+     var cx=cv.getContext("2d");cx.fillStyle="#fff";cx.fillRect(0,0,cv.width,cv.height);return pg.render({canvasContext:cx,viewport:vp}).promise.then(function(){var r=phRec({n:"DDT"+(N>1?" pag. "+n:"")+".jpg",w:cv.width,h:cv.height,th:cv.toDataURL("image/jpeg",0.82)});if(r)out.push(r)})})})(n);
+   return ch.then(function(){PH.inst=(PH.inst||[]).filter(function(x){return !/^DDT/.test(x.n)}).concat(out);phSave("inst");if(view==="inst"&&!OV)render()})})}).catch(function(){})}
+function ddtFile(){return new Promise(function(res){if(!IDB){res(null);return}try{var q=IDB.transaction("ph").objectStore("ph").get("ddt_inst");q.onsuccess=function(){var o=q.result;res(o&&o.b?new File([o.b],/\.pdf$/i.test(o.n)?o.n:"DDT.pdf",{type:"application/pdf"}):null)};q.onerror=function(){res(null)}}catch(e){res(null)}})}
+function ddtTxt(){var n=String(S.ddtn||"").trim(),d=String(S.ddtd||"").trim(),se=String(S.se||"").trim();
+ return {sogg:"DDT consegna sistema Glory"+(S.cv?" · "+cvLbl(S.cv):""),corpo:"Buongiorno,\nin allegato il DDT"+(n?" n. "+n:"")+(d?" del "+d:"")+" relativo alla consegna e installazione del sistema Glory"+(se?" presso la vostra sede di "+se:"")+".\n\nCordiali saluti"}}
+function ddtSend(){if(view!=="inst"||!ddtHas())return;var m=el("div","cnt");m.setAttribute("role","status");
+ app.append(btn("reset ac tight","📤 Invia DDT al cliente",function(){var em=String(S.eml||"").trim();
+  if(!/@/.test(em)){m.textContent="Scrivi l’email del cliente nel campo qui sopra.";return}
+  if(S.emlCrm&&!S.emlok){m.textContent="La mail arriva dal CRM: falla confermare al cliente e spunta «Mail confermata dal cliente».";return}
+  var T=ddtTxt();ddtFile().then(function(f){
+   if(f&&navigator.canShare&&navigator.canShare({files:[f]})){try{navigator.clipboard.writeText(em).catch(function(){})}catch(e){}
+    navigator.share({files:[f],title:T.sogg,text:T.corpo}).then(function(){m.textContent="Indirizzo copiato: incollalo nel destinatario ("+em+")."},function(){m.textContent="Invio annullato."});m.textContent="Indirizzo copiato: incollalo nel destinatario ("+em+").";return}
+   mailGo("mailto:"+em.replace(/[?&\s]/g,"")+"?subject="+encodeURIComponent(T.sogg)+"&body="+encodeURIComponent(T.corpo));
+   if(f)saveFile(f,f.name,function(){m.textContent="DDT scaricato: allegalo alla mail che si è aperta."},function(){m.textContent="Allega il DDT alla mail che si è aperta."});else m.textContent="Il file originale del DDT non è su questo dispositivo: allegalo a mano."})}),m)}
 function dotClr(v){var o=dotSt();Object.keys(o).forEach(function(k){if(k.indexOf(v+":")===0||k.indexOf("ok:"+v+":")===0)delete o[k]});dotSet(o)}
 function dotSt(){var o={};try{o=JSON.parse(sessionStorage.getItem("gla_dot")||"{}")||{}}catch(e){}return o}
 function dotSet(o){try{sessionStorage.setItem("gla_dot",JSON.stringify(o))}catch(e){}}
@@ -768,7 +789,7 @@ function tryCopy(cb,cm){var r=check(V[view].blocks(S));cm.textContent="";
  cm.append(bx)}
 /* ---------- PDF ---------- */
 function prog(bl,s,all){var t=0,d=0;bl.forEach(function(x){if(x.memo||x.opt)return;if(x.t==="c"||(all&&(x.t==="g"||x.t==="sel"))){t++;if(s[x.id])d++}});return {t:t,d:d}}
-var PSKIP={inst:["tec","cv","cl","se","rvn","nte"],prep:["tec","cvc","nte","mtM","mtB","mtD"],rip:["tec","rma","cv","rvn","cl","nte"],loc:["tec","rf","cl","se","rvn","nte"],altro:["tec","nte"],rit:["tec","rf","cl","se","rvn","nte"]};
+var PSKIP={inst:["tec","cv","cl","se","rvn","nte","eml"],prep:["tec","cvc","nte","mtM","mtB","mtD"],rip:["tec","rma","cv","rvn","cl","nte"],loc:["tec","rf","cl","se","rvn","nte"],altro:["tec","nte"],rit:["tec","rf","cl","se","rvn","nte"]};
 function pdfEnc(t){return String(t==null?"":t).replace(/[‘’]/g,"'").replace(/[“”]/g,'"').replace(/[–—]/g,"-").replace(/≥/g,">=").replace(/…/g,"...").replace(/\s/g," ").replace(/[^\x20-\xFF]/g,"?")}
 function pdfEsc(t){return pdfEnc(t).replace(/[\\()]/g,"\\$&")}
 function pdfWrap(t,n){var l=[];String(t==null?"":t).split(/\r?\n/).forEach(function(par){var c="";
@@ -900,7 +921,7 @@ function saveFile(blob,fn,ok,ko){
 var PH={},IDB=null,ARC=[];
 function phRec(f){var th=f.th||f.d;try{return {n:f.n,w:f.w,h:f.h,th:th,tn:f.tn||th,b:atob(th.split(",")[1])}}catch(e){return null}}
 function phSave(v){if(!IDB||EDIT)return;try{var t=IDB.transaction("ph","readwrite"),F=(PH[v]||[]).map(function(f){return {n:f.n,w:f.w,h:f.h,th:f.th,tn:f.tn}});
- if(F.length)t.objectStore("ph").put(F,v);else t.objectStore("ph").delete(v);t.onerror=t.onabort=function(){svWarn(1)}}catch(e){svWarn(1)}}
+ if(F.length)t.objectStore("ph").put(F,v);else t.objectStore("ph").delete(v);if(v==="inst"&&!F.some(function(f){return /^DDT/.test(f.n)}))t.objectStore("ph").delete("ddt_inst");t.onerror=t.onabort=function(){svWarn(1)}}catch(e){svWarn(1)}}
 function arcSort(){ARC.sort(function(a,b){return b.d-a.d})}
 function phInit(done){var fin=0;function go(){if(!fin){fin=1;done()}}
  try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(function(){})}catch(e){}
@@ -1381,6 +1402,7 @@ function render(){
    se.onchange=function(){S[x.id]=se.value||0;save();render()};fs.dataset.id=x.id;fs.append(se);app.append(fs)}
   else if(x.t==="col")colBox();
   else if(x.t==="dot"){dotBox();dapBox()}
+  else if(x.t==="ddts")ddtSend();
   else if(x.t==="rcp")rcpBox();
   else if(x.t==="pmail"){var pb=btn("reset tight","Mail al magazzino · scarico parco macchine",function(){mailGo(parcoMail(S))});pb.dataset.id="pmail";app.append(pb)}
   else if(x.t==="n"){app.append(el("h2",0,"Note rapportino"));noteTa=el("textarea");noteTa.readOnly=true;noteTa.style.minHeight="300px";noteTa.value=noteText();noteTa.setAttribute("aria-label","Note per il rapportino");
@@ -1401,7 +1423,7 @@ function render(){
    if(!x.area)i.type="text";i.placeholder=x.a;i.setAttribute("aria-label",x.x);
    if(x.id==="rma")rmaEl=i;i.value=S[x.id]||"";var er=null,dgm=view==="prep"&&/^mtM\d*$/.test(x.id)&&prepMode(S)==="Downgrade CI-5";
    if(dgm){er=el("div","cnt","");er.style.color="var(--dg)";i.onblur=function(){if(dupOf(x.id,i.value)){var dq=dupOf(x.id,i.value);i.value=S[x.id]||"";i.style.borderColor="";er.textContent="Matricola non salvata: già inserita nel Dispositivo "+dq}}}
-   i.oninput=function(){if(dgm){var dj=dupOf(x.id,i.value);if(dj){i.style.borderColor="var(--dg)";er.textContent="Già inserita nel Dispositivo "+dj+": non viene salvata";return}i.style.borderColor="";er.textContent=""}S[x.id]=i.value;if(view==="rip"&&S.grm){if(x.id==="rma")S.rmaM=1;else if(!S.rmaM&&rmaEl){S.rma=rmaGen(S);rmaEl.value=S.rma}}if(x.id==="tec"&&!String(lsGet("gla_tec")||"").trim()&&i.value.trim().length>2)lsSet("gla_tec",i.value.trim());save();if(noteTa)noteTa.value=noteText();if(x.cmp)grow(i)};ft.dataset.id=x.id;ft.append(i);if(er)ft.append(er);if(view==="loc"&&/pz\d+$/.test(x.id)&&!S[x.id])rcpSug(ft,x.id);
+   i.oninput=function(){if(dgm){var dj=dupOf(x.id,i.value);if(dj){i.style.borderColor="var(--dg)";er.textContent="Già inserita nel Dispositivo "+dj+": non viene salvata";return}i.style.borderColor="";er.textContent=""}S[x.id]=i.value;if(x.id==="eml"&&S.emlCrm){delete S.emlCrm;delete S.emlok;i.onblur=function(){render()}}if(view==="rip"&&S.grm){if(x.id==="rma")S.rmaM=1;else if(!S.rmaM&&rmaEl){S.rma=rmaGen(S);rmaEl.value=S.rma}}if(x.id==="tec"&&!String(lsGet("gla_tec")||"").trim()&&i.value.trim().length>2)lsSet("gla_tec",i.value.trim());save();if(noteTa)noteTa.value=noteText();if(x.cmp)grow(i)};ft.dataset.id=x.id;ft.append(i);if(er)ft.append(er);if(view==="loc"&&/pz\d+$/.test(x.id)&&!S[x.id])rcpSug(ft,x.id);
    if(x.id==="tec"&&String(lsGet("gla_tec")||"").trim()&&String(S.tec||"").trim()!==String(lsGet("gla_tec")).trim())ft.append(el("div","cnt","Solo per questa scheda: il tuo nome si cambia dall'ingranaggio ⚙."));app.append(ft);if(x.cmp){i.style.minHeight="56px";i.style.overflowY="auto";grow(i)}}
  });
  if(PS&&!last)markAll(list);
@@ -1599,7 +1621,7 @@ function rdFile(f){var pdf=/pdf$/i.test(f.type)||/\.pdf$/i.test(f.name);RD.found
  if(!pdf){RD.msg="Carica il PDF del DDT. Se hai solo la carta, incolla il testo qui sotto.";rdShow();return}
  RD.busy=1;RD.msg="Leggo il PDF…";rdShow();
  pdfParts(f).then(function(P){RD.busy=0;if(!P.length){RD.msg="Questo PDF non contiene testo (è una scansione): incolla il testo qui sotto.";rdShow();return}
-  var R=parseDoc(mkLines(P));if(gotAny(R)){RD.found=R;RD.msg=""}else RD.msg="Ho letto il PDF ma non riconosco cliente né matricole: l'impaginazione è diversa da quella che conosco.";rdShow()},
+  var R=parseDoc(mkLines(P));if(view==="inst"){if(R.ddt)S.ddtn=String(R.ddt);if(R.dt)S.ddtd=String(R.dt);save();ddtKeep(f)}if(gotAny(R)){RD.found=R;RD.msg=""}else RD.msg="Ho letto il PDF ma non riconosco cliente né matricole: l'impaginazione è diversa da quella che conosco.";rdShow()},
   function(){RD.busy=0;RD.msg=navigator.onLine?"Non riesco ad aprire questo PDF. Prova a incollare il testo.":"Il lettore PDF non è ancora salvato sul telefono: apri l'app una volta con internet e riprova.";rdShow()})}
 /* contratto dal CRM: il tasto «→ Glory» (pagina crm.html) apre l'app con #crm=<dati del contratto> */
 var CRMP=null;
@@ -1624,6 +1646,7 @@ function crmS(o){var x=crmMap(o),W=x._w||[];delete x._w;
  var rf=o.rf||{},rft=[rf.n,rf.q?"("+String(rf.q).toLowerCase()+")":"",rf.t?"tel. "+rf.t:"",rf.c&&rf.c!==rf.t?"cell. "+rf.c:"",rf.e].filter(Boolean).join(" ");
  var ex=[o.ind?"Indirizzo: "+o.ind:"",o.tel?"Telefono sede: "+o.tel:"",o.nt?"Note contratto: "+o.nt:"",o.tn?"Note tecniche CRM: "+o.tn:""].filter(Boolean);
  x.nte="Dal CRM: contratto "+(o.cv||"")+(o.desc?" ("+o.desc+")":"")+(ex.length?"\n"+ex.join("\n"):"")+(W.length?"\nATTENZIONE: moduli non in coppia ("+W.join("; ")+"): controlla il contratto.":"")+(rft?"\nReferente: "+rft:"")+(function(){var G=(o.r||[]).filter(function(r){return crmRel(r.d)});return G.length?"\n"+G.map(function(r){return (r.q||1)+" × "+r.d}).join("\n"):""})();
+ if(o.em&&/@/.test(o.em)){x.eml=String(o.em).trim();x.emlCrm=1}
  var rit=/RITIR/i.test((o.nt||"")+" "+(o.tn||""));
  return {s:x,m:(rit?"Nelle note del contratto si parla di un ritiro: se serve spunta «Ritiro dispositivo». ":"")+(W.length?"Attenzione, moduli non in coppia ("+W.join("; ")+"): ho contato una macchina per coppia. ":""),
   d:(x.n?x.n+(x.n===1?" dispositivo":" dispositivi"):"nessun dispositivo")+(x.bo?" · SNG Cloud":"")+(x.app?" · App":"")}}

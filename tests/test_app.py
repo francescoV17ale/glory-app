@@ -159,3 +159,14 @@ def test_installa_da_preparazione(telefono):
     assert s.get("cv") == "CV-1234" and s.get("m1") == "CI-10X" and s.get("mt1") == "IMP1" and s.get("adx") == 1
     assert "Da Preparazione" in pg.inner_text("#app")
     telefono.nessun_errore()
+
+
+def test_mail_cliente_dal_crm_chiede_conferma(telefono):
+    """Email del cliente dal CRM: serve la conferma del cliente; scritta a mano no. Non va nel PDF."""
+    pg = telefono.apri("#inst")
+    pg.evaluate("S={cl:'Prova',eml:'info@prova.it',emlCrm:1};PH.inst=[{n:'DDT.jpg',w:1,h:1,th:'data:image/jpeg;base64,AA==',tn:'',b:''}];save();render();1")
+    assert "Mail confermata dal cliente" in pg.inner_text("#app")
+    pg.get_by_role("button", name="📤 Invia DDT al cliente").click()
+    assert "falla confermare" in pg.inner_text("#app")
+    assert "info@prova.it" not in pg.evaluate("JSON.stringify(pdfRows(V.inst.blocks(S)))")
+    telefono.nessun_errore()
