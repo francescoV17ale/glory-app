@@ -380,6 +380,9 @@ function tagEditor(){var ov=el("div","ov"),d=el("div","dlg");ov.setAttribute("ro
 
 /* ---------- importazione: solo lavori nuovi o aggiornati ---------- */
 function readFile(f){return new Promise(function(ok){var rd=new FileReader();rd.onload=function(){ok(String(rd.result||""))};rd.onerror=function(){ok("")};rd.readAsText(f)})}
+/* collaboratori del lavoro (s.col): compaiono nel filtro Tecnico e nel lavoro aperto */
+function colL(r){return (r.s&&Array.isArray(r.s.col)?r.s.col:[]).map(function(x){return String(x||"").trim()}).filter(function(x){return x&&x.toLowerCase()!==String(r.tec||"").trim().toLowerCase()})}
+function tecCol(r){return tecL(r).concat(colL(r))}
 function tecL(r){var t=(r.s&&Array.isArray(r.s._tp)?r.s._tp:[]).concat(r.tp||[]).filter(function(x){return x&&x!==r.tec}),u=[];t.forEach(function(x){if(u.indexOf(x)<0)u.push(x)});return r.tec?u.concat(r.tec):u}
 function passa(r,e){if(e&&e.arr&&!r.arr)r.arr=e.arr;if(e&&e.tec&&e.tec!==r.tec){var t=(e.tp||[]).concat(r.tp||[],[e.tec]);r.tp=t.filter(function(x,i){return x!==r.tec&&t.indexOf(x)===i})}return r}
 function norm(o){var arr=[],dev=o.dev||"bk";
@@ -413,7 +416,7 @@ function range(){var n=new Date(),y=n.getFullYear(),m=n.getMonth();
  if(F.per==="x"){var a=F.da?new Date(F.da+"T00:00").getTime():-Infinity,b=F.a?new Date(F.a+"T00:00").getTime()+864e5:Infinity;return [a,b]}return null}
 function stato(r){return (!r.st||r.st==="fatto")?"fatto":r.st}
 function filtrati(){var q=F.q.toLowerCase().trim(),W=q.split(/\s+/).filter(Boolean),R=range();
- return (F.st==="del"?L.filter(hid):vis()).filter(function(r){if(F.nw&&!nuovo(r))return false;if(F.arr&&!(arrivo(r)&&!presa(r)&&(!r.arr.to||String(r.arr.to).trim().toLowerCase()===String(NOME||"").trim().toLowerCase())))return false;if(F.v&&r.v!==F.v)return false;if(F.t&&tecL(r).indexOf(F.t)<0)return false;if(F.mo&&modelli(r).indexOf(F.mo)<0)return false;if(F.rv&&rivend(r)!==F.rv)return false;if(F.cm&&!comms("L",r.u).length)return false;if(F.st==="aperti"?stato(r)==="fatto":(F.st&&F.st!=="del"&&stato(r)!==F.st))return false;
+ return (F.st==="del"?L.filter(hid):vis()).filter(function(r){if(F.nw&&!nuovo(r))return false;if(F.arr&&!(arrivo(r)&&!presa(r)&&(!r.arr.to||String(r.arr.to).trim().toLowerCase()===String(NOME||"").trim().toLowerCase())))return false;if(F.v&&r.v!==F.v)return false;if(F.t&&tecCol(r).indexOf(F.t)<0)return false;if(F.mo&&modelli(r).indexOf(F.mo)<0)return false;if(F.rv&&rivend(r)!==F.rv)return false;if(F.cm&&!comms("L",r.u).length)return false;if(F.st==="aperti"?stato(r)==="fatto":(F.st&&F.st!=="del"&&stato(r)!==F.st))return false;
   if(R){var t=tLav(r);if(t<R[0]||t>=R[1])return false}
   if(F.tag&&tagsL(r).indexOf(F.tag)<0)return false;
   if(F.sp){if(!spOk(r))return false;var sx=spOf(r);if(F.sp==="no"?sx:(!sx||sx.s!==F.sp))return false}
@@ -456,7 +459,7 @@ function drawFil(LV){var fc=$("fil"),fst=fc.scrollTop;fc.textContent="";
  grp("Lavoro",[chip("Tutti",!F.v,null,function(){go({v:""})})].concat(Object.keys(TIT).map(function(k){var n=cntF({v:k});if(!n&&F.v!==k)return null;return chip(TIT[k],F.v===k,n,function(){go({v:F.v===k?"":k})})})));
  var mos={};LV.forEach(function(r){modelli(r).forEach(function(m){mos[m]=1})});
  if(Object.keys(mos).length)grp("Macchina",MOD.filter(function(m){return mos[m]}).map(function(m){return chip(m,F.mo===m,cntF({mo:m}),function(){go({mo:F.mo===m?"":m})})}));
- var nm={};squadNames().forEach(function(x){nm[x.n]=1});LV.forEach(function(r){tecL(r).forEach(function(t){nm[t]=1})});var nk=Object.keys(nm).sort(function(a,b){return a.localeCompare(b)});
+ var nm={};squadNames().forEach(function(x){nm[x.n]=1});LV.forEach(function(r){tecCol(r).forEach(function(t){nm[t]=1})});var nk=Object.keys(nm).sort(function(a,b){return a.localeCompare(b)});
  if(nk.length)grp("Squadra",nk.map(function(t){return chip(t,F.t===t,cntF({t:t}),function(){go({t:F.t===t?"":t})})}));
  var TG=tags();if(TG.length||Object.keys(TEAM.cm).length)grp("Etichette",TG.map(function(t){return chip(t.n,F.tag===t.id,cntF({tag:t.id}),function(){go({tag:F.tag===t.id?"":t.id})},t.c)}).concat(Object.keys(TEAM.cm).length?[chip("💬 Con commenti",!!F.cm,cntF({cm:1}),function(){go({cm:F.cm?0:1})})]:[]));
  if(L.some(spOk))grp("Spedizione",SPD.map(function(x){return [x[0],x[1]]}).concat([["no","Senza stato"]]).map(function(o){return chip(o[1],F.sp===o[0],cntF({sp:o[0],st:""}),function(){go(F.sp===o[0]?{sp:""}:{sp:o[0],st:""})})}));
@@ -482,7 +485,7 @@ function fClose(){document.body.classList.remove("fopen");scrollTo(0,0)}
 /* ---------- disegno ---------- */
 function draw(){
  var bk=$("bk");bk.textContent="";if(HIST.length)bk.append(btn("back","‹ Indietro",back));
- var LV=vis(),tecs={};LV.forEach(function(r){tecL(r).forEach(function(t){tecs[t]=1})});drawFil(LV);
+ var LV=vis(),tecs={};LV.forEach(function(r){tecCol(r).forEach(function(t){tecs[t]=1})});drawFil(LV);
  var it=$("its");it.textContent="";var mh=$("mh");mh.textContent="";var rie=$("rie");
  if(F.frq){var Q=frequenti();rie.hidden=true;$("cn").textContent=Q.length?Q.length+(Q.length===1?" matricola":" matricole")+" con 2 o più interventi negli ultimi 6 mesi":"";
   if(!Q.length)it.append(el("p","empty","Nessuna macchina con 2 o più interventi negli ultimi 6 mesi."));
@@ -522,7 +525,7 @@ function dett(h){var d=$("det");d.textContent="";var r=L.filter(function(x){retu
   SPD.forEach(function(x){var on=sx&&sx.s===x[0],b=btn("b sm"+(on?" spon":""),x[1],function(){spSet(r,on?"":x[0])});b.setAttribute("aria-pressed",on?"true":"false");if(on){b.style.background=x[2];b.style.borderColor=x[2]}sg.append(b)});
   sr.append(sg);if(sx)sr.append(el("p","st",sx.n+" · segnata da "+(sx.a||"?")+" il "+dIt(sx.ts)+". Tocca di nuovo per togliere."));d.append(sr)}
  var kv=el("dl","kv");function row(k,v){if(!v)return;kv.append(el("dt",0,k),el("dd",0,v))}
- var TL=tecL(r);row(TL.length>1?"Tecnici":"Tecnico",TL.join(" → "));if(arrivo(r)){if(r.arr.to)row("Riservata a",r.arr.to);row(r.arr.bz?"Bozza preparata":r.arr.pass?"Messo in arrivo":"Arrivata",dIt(r.arr.ts)+(r.arr.pass?" da ":" · RMA creato da ")+(r.arr.a||"?"));var pz=presa(r);row("Presa in carico",pz?pz.a+" il "+dIt(pz.ts):"non ancora")}row("Data intervento",dLav(r));row("Cliente",g(s,"cl"));if(s.rv)row("Rivenditore",g(s,"rvn"));row("Sede",g(s,"se"));row("Riferimento",rif(r));row("Manodopera",g(s,"ore")?g(s,"ore")+(g(s,"ore")==="1"?" ora":" ore"):"");d.append(kv);
+ var TL=tecL(r);row(TL.length>1?"Tecnici":"Tecnico",TL.join(" → "));if(colL(r).length)row("Collaboratori",colL(r).join(", "));if(arrivo(r)){if(r.arr.to)row("Riservata a",r.arr.to);row(r.arr.bz?"Bozza preparata":r.arr.pass?"Messo in arrivo":"Arrivata",dIt(r.arr.ts)+(r.arr.pass?" da ":" · RMA creato da ")+(r.arr.a||"?"));var pz=presa(r);row("Presa in carico",pz?pz.a+" il "+dIt(pz.ts):"non ancora")}row("Data intervento",dLav(r));row("Cliente",g(s,"cl"));if(s.rv)row("Rivenditore",g(s,"rvn"));row("Sede",g(s,"se"));row("Riferimento",rif(r));row("Manodopera",g(s,"ore")?g(s,"ore")+(g(s,"ore")==="1"?" ora":" ore"):"");d.append(kv);
  d.append(el("h3",0,"Etichette"),tagRow("L",r.u),el("h3",0,"Commenti"),commBox("L",r.u),el("h3",0,"Allegati"),alBox(r));
  var M=mats(r);if(M.length){d.append(el("h3",0,"Matricole · scheda macchina"));var w=el("div","mats");M.forEach(function(m){var b=btn("mat",null,function(){apri(m.v)});b.append(el("i",0,m.k),document.createTextNode(m.v));var mt=tagsK("M",mk(m.v));mt.forEach(function(id){var t=tagOf(id);if(t){var dd=el("i","dot");dd.style.background=t.c;dd.style.marginLeft="6px";dd.title=t.n;b.append(dd)}});w.append(b)});d.append(w)}
  if(r.nt){d.append(el("h3",0,"Note rapportino"));var p=el("pre","note",r.nt);d.append(p,btn("b sm","Copia note",function(e){var b=e.target;navigator.clipboard.writeText(r.nt).then(function(){b.textContent="Copiato";setTimeout(function(){b.textContent="Copia note"},1500)})}))}
