@@ -252,7 +252,7 @@ function status2(){}
 var IXH="";
 function errCod(r){var s=r.s||{},e=[];Object.keys(s).forEach(function(k){if(/(^|[_0-9])er$/.test(k)&&g(s,k)&&e.indexOf(g(s,k))<0)e.push(g(s,k))});return e}
 function indOut(){if(!MAIN||!GDON||!gTokC())return Promise.resolve();
- var I=vis().filter(function(r){return !riserv(r)}).map(function(r){return {u:r.u,v:r.v,n:r.n||"",d:tLav(r),st:stato(r),t:r.tec||"",c:cliente(r),m:mats(r).map(function(m){return m.v}).filter(Boolean),e:errCod(r),f:r.src||"",p:r.nph||(Array.isArray(r.ph)?r.ph.length:0)}}),h=JSON.stringify(I);
+ var I=vis().filter(function(r){return !riserv(r)}).map(function(r){var pz=presa(r);return {u:r.u,v:r.v,cv:String((r.s&&(r.s.cv||r.s.cvc))||"").trim(),ar:r.arr?{a:r.arr.a||"",bz:r.arr.bz?1:0,p:pz?pz.a:""}:0,n:r.n||"",d:tLav(r),st:stato(r),t:r.tec||"",c:cliente(r),m:mats(r).map(function(m){return m.v}).filter(Boolean),e:errCod(r),f:r.src||"",p:r.nph||(Array.isArray(r.ph)?r.ph.length:0)}}),h=JSON.stringify(I);
  if(h===IXH)return Promise.resolve();return cloudPut(SUB,"_indice.json",JSON.stringify({glory:2,ix:1,saved:Date.now(),l:I})).then(function(ok){if(ok)IXH=h}).catch(function(){})}
 /* backup settimanale (PC principale): elenco lavori, etichette e commenti in _backup; si tengono gli ultimi 4. Le foto restano nei file dei tecnici su Drive. */
 var BKT=0;
@@ -662,12 +662,15 @@ document.addEventListener("dragleave",function(){if(--dc<=0){dc=0;$("drop").hidd
 document.addEventListener("dragover",function(e){e.preventDefault()});
 document.addEventListener("drop",function(e){e.preventDefault();dc=0;$("drop").hidden=true;if(e.dataTransfer.files.length)importa(e.dataTransfer.files)});
 try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
+/* aperto dall'estensione Glory CRM: ?u=<codice lavoro> apre quel lavoro, ?q=<testo> cerca (stato «Tutti») */
+var URLP=(function(){try{var p=new URLSearchParams(location.search),o={u:p.get("u")||"",q:p.get("q")||""};if(o.u||o.q)history.replaceState(null,"",location.pathname);return o}catch(e){return {}}})();
+function urlApri(){if(URLP.u){F.st="";F.sel=URLP.u;F.q=""}else if(URLP.q){F.st="";F.q=URLP.q;$("q").value=F.q}URLP={}}
 var GBK=GD.ok?gBack():null;
 dbOpen().then(function(){return Promise.all([cfg("pcid"),cfg("nome"),cfg("team"),null,cfg("aperto"),cfg("main"),cfg("pulito"),cfg("gd"),cfg("seen"),cfg("bkt")])}).then(function(a){BKT=+a[9]||0;
  var lgd="";try{lgd=localStorage.getItem("gla_gd")||""}catch(e){}GDON=GD.ok&&(lgd==="1"||(+a[7]&&lgd!=="0"))?1:0;SEEN=a[8]||{};if(GBK){if(GBK.ok){GDON=1;cfg("gd",1);try{localStorage.setItem("gla_gd","1")}catch(e){}}else if(!GBK.sil)say("Accesso a Google "+(GBK.err==="access_denied"?"annullato.":"non riuscito."),1)}
  PREV=+a[4]||0;cfg("aperto",Date.now());MAIN=+a[5]||0;PULITO=+a[6]||0;
  PCID=a[0]||Math.random().toString(36).slice(2,8);if(!a[0])cfg("pcid",PCID);var ln="";try{ln=(localStorage.getItem("gla_tec")||"").trim()}catch(e){}NOME=a[1]||ln||"";nomeLab();
- TEAM=a[2]?teamFix(a[2]):teamDef();if(!a[2])cfg("team",TEAM)}).then(dbAll).then(function(a){L=a;draw()}).then(function(){if(GDON&&!gTokC()&&navigator.onLine&&gAuto("sync"))return new Promise(function(){});return gSync(0)}).then(draw).catch(function(){say("Questo browser non può salvare l'archivio: usa Chrome o Edge.",1)});
+ TEAM=a[2]?teamFix(a[2]):teamDef();if(!a[2])cfg("team",TEAM)}).then(dbAll).then(function(a){L=a;urlApri();draw()}).then(function(){if(GDON&&!gTokC()&&navigator.onLine&&gAuto("sync"))return new Promise(function(){});return gSync(0)}).then(draw).catch(function(){say("Questo browser non può salvare l'archivio: usa Chrome o Edge.",1)});
 if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(function(){});
 </script>
 </body>
