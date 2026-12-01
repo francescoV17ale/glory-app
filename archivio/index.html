@@ -613,13 +613,12 @@ function appWin(){if(APPW)return APPW;APPW=new Promise(function(ok,ko){var f=doc
  f.src="../index.html";
  f.onload=function(){var n=0;(function t(){var w=f.contentWindow;if(w&&w.buildPdf&&w.magMail&&w.V&&w.mig){ok(w)}else if(++n>60){APPW=null;ko()}else setTimeout(t,100)})()};document.body.append(f)});return APPW}
 function conApp(r,fn){return phGet(r).then(appWin).then(function(w){var v0=w.view,s0=w.S,p0=w.PH[r.v];w.view=r.v;w.S=w.mig(r.v,JSON.parse(JSON.stringify(r.s)));w.PH[r.v]=w.bkPh(r.ph);try{return fn(w)}finally{w.view=v0;w.S=s0;w.PH[r.v]=p0}})}
-/* telefono: niente download, si condivide (WhatsApp, lettore PDF, Glory 2.0…) */
-function tel(){return matchMedia("(pointer:coarse)").matches&&!!navigator.canShare}
-function condividi(blob,fn,ko){var f;try{f=new File([blob],fn,{type:blob.type})}catch(e){}if(f&&navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f],title:fn}).catch(function(){});return}(ko||scarica)(blob,fn)}
+/* telefono: prima l'anteprima del PDF, poi Scarica */
+function tel(){return matchMedia("(pointer:coarse)").matches}
 function pdfLav(r,pv){var fn=(r.n||"rapportino")+".pdf";say("Preparo il PDF…");var W;conApp(r,function(w){W=w;var bl=w.V[r.v].blocks(w.S),mt=w.pdfMeta(bl,r.d);mt.fn=fn;return w.buildPdf(mt,w.pdfRows(bl))})
  .then(function(u){say("");var b=new Blob([u],{type:"application/pdf"});if(!tel()||!pv){scarica(b,fn);return}
-  pv.textContent="";pv.hidden=false;var bar=el("div","az");bar.append(btn("b ac sm","Condividi PDF",function(){condividi(b,fn)}),btn("b sm","Scarica",function(){scarica(b,fn)}),btn("b sm","Chiudi",function(){pv.hidden=true;pv.textContent=""}));pv.append(bar);
-  W.loadPdfJs().then(function(lib){return lib.getDocument({data:new W.Uint8Array(u)}).promise}).then(function(doc){var ch=Promise.resolve();for(var n=1;n<=doc.numPages;n++)(function(n){ch=ch.then(function(){return doc.getPage(n)}).then(function(pg){var vp=pg.getViewport({scale:2}),c=document.createElement("canvas");c.width=vp.width;c.height=vp.height;pv.append(c);return pg.render({canvasContext:c.getContext("2d"),viewport:vp}).promise})})(n);return ch}).catch(function(){pv.append(el("p","st","Anteprima non disponibile: usa Condividi PDF."))});
+  pv.textContent="";pv.hidden=false;var bar=el("div","az");bar.append(btn("b ac sm","Scarica",function(){scarica(b,fn)}),btn("b sm","Chiudi",function(){pv.hidden=true;pv.textContent=""}));pv.append(bar);
+  W.loadPdfJs().then(function(lib){return lib.getDocument({data:new W.Uint8Array(u)}).promise}).then(function(doc){var ch=Promise.resolve();for(var n=1;n<=doc.numPages;n++)(function(n){ch=ch.then(function(){return doc.getPage(n)}).then(function(pg){var vp=pg.getViewport({scale:2}),c=document.createElement("canvas");c.width=vp.width;c.height=vp.height;pv.append(c);return pg.render({canvasContext:c.getContext("2d"),viewport:vp}).promise})})(n);return ch}).catch(function(){pv.append(el("p","st","Anteprima non disponibile: usa Scarica."))});
   pv.scrollIntoView({behavior:"smooth"})},function(){say("PDF non riuscito: apri il programma con internet almeno una volta.",1)})}
 /* rimetti in arrivo: il lavoro va nell'elenco "In arrivo" dell'app (cartella _rma su Drive), chiunque lo può prendere */
 function rimetti(r){if(!Array.isArray(r.ph)){phGet(r).then(function(){rimetti(r)});return}function go(){if(!gTokC()){say("Accesso a Google scaduto: clicca Aggiorna e riprova.",1);return}var now=Date.now(),x=JSON.parse(JSON.stringify(r));delete x.imp;delete x.sent;delete x.xd;delete x.nph;x.arr={a:NOME,ts:now,pass:1};
@@ -629,7 +628,7 @@ function rimetti(r){if(!Array.isArray(r.ph)){phGet(r).then(function(){rimetti(r)
 /* scheda da riprendere: file «Scheda Glory» che un tecnico apre con Glory 2.0 e continua (stesso lavoro, codice u) */
 function riprendi(r){if(!Array.isArray(r.ph)){phGet(r).then(function(){riprendi(r)});return}var o=JSON.parse(JSON.stringify(r.s||{}));delete o._arc;o._u=r.u;var n=new Date(),t={glory:2,view:r.v,saved:n.getFullYear()+"-"+("0"+(n.getMonth()+1)).slice(-2)+"-"+("0"+n.getDate()).slice(-2),s:o,ph:r.ph||[]};
  var fn="Scheda Glory - "+(r.n||TIT[r.v])+".txt",b=new Blob([JSON.stringify(t)],{type:"text/plain"});
- if(tel())condividi(b,fn);else{scarica(b,fn);say("Mandalo al tecnico che continua: lo apre con Glory 2.0 (Condividi › Glory, oppure menù › Carica scheda).")}}
+ scarica(b,fn);say("File salvato: il tecnico che continua lo apre con Glory 2.0 (menù › Carica scheda).")}
 function mailLav(r,pk){var wn=mailWeb()?window.open("","_blank"):null;conApp(r,function(w){return pk&&w.parcoMail?w.parcoMail(w.S):w.magMail(w.S)}).then(function(u){mailGo(u,wn)},function(){say("Mail non riuscita: apri il programma con internet almeno una volta.",1)})}
 
 /* ---------- Excel (CSV con separatore ;) ---------- */

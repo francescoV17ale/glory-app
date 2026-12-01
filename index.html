@@ -450,7 +450,7 @@ var NEWS=[["inst","Installazione"],["prep","Preparazione macchine"],["rip","Ripa
 var LS=null;
 try{localStorage.setItem("gla_t","1");localStorage.removeItem("gla_t");LS=localStorage}catch(e){}
 function lsGet(k){try{return LS?LS.getItem(k):null}catch(e){return null}}
-var VER=116,svEl=null;
+var VER=117,svEl=null;
 function svWarn(on){if(!svEl){if(!on)return;svEl=document.createElement("div");svEl.setAttribute("role","alert");svEl.textContent="Salvataggio non riuscito: i dati di questa scheda non sono al sicuro. Salva un backup o genera il PDF adesso.";svEl.style.cssText="position:fixed;left:0;right:0;bottom:0;z-index:50;padding:12px 16px;background:#b3261e;color:#fff;font-weight:600;font-size:15px";document.body.appendChild(svEl)}svEl.hidden=!on}
 function lsSet(k,v){try{if(LS){LS.setItem(k,v);svWarn(0)}}catch(e){svWarn(1)}}
 function tecRm(){return true}
@@ -482,8 +482,8 @@ function verT(s,id){var a=String(s[id+"_a"]||"").trim(),n=String(s[id+"_n"]||"")
 /* modulo associato: l'altro modulo della stessa macchina, revisionato; collaudo unico */
 /* mail al magazzino: il minimo per la spedizione. Il codice CRM è il prefisso del nome cliente */
 /* Installazione con ritiro: mail al magazzino con le matricole ritirate, per scaricarle dal parco macchine */
-/* destinatari fissi della Mail al magazzino */
-var MAGTO="marco.dessena@sidparma.it,mirko.montecchi@sidparma.it";
+/* destinatari della Mail al magazzino: si scrivono a mano nella mail */
+var MAGTO="";
 function cvLbl(c){c=String(c||"").trim();return /^CV/i.test(c)?c:"CV "+c}
 function parcoMail(s){var o=[],cl=crm(s.cl),n=devN(s,"x_"),i,mo=s.x_mo==="Altro"&&s.x_mos?s.x_mos:s.x_mo;
  function L(k,x){x=String(x==null?"":x).trim();if(x)o.push(k+": "+x)}
@@ -894,16 +894,11 @@ function pdfGate(act,lab,m){var r=check(V[view].blocks(S)),all=r.bad.concat(r.wa
  if(!all.length){act();return}
  var bx=el("div","box wn"),sg=el("div","seg");bx.setAttribute("role","alert");bx.append(el("b",0,"Prima di generare il PDF, controlla"));wlist(bx,all);
  sg.append(btn("on",lab,function(){m.textContent="";act()}),btn("","Annulla",function(){m.textContent=""}));bx.append(sg);m.append(bx)}
-var CANSH=!!(navigator.canShare&&!CL);
 function dlPdf(m){var r=pdfFile();saveFile(new Blob([r.u],{type:"application/pdf"}),r.fn,function(){m.textContent="PDF salvato."},function(){m.textContent="Salvataggio non riuscito."})}
-function shareFile(blob,fn,type,m,okMsg,ok){var no="Condivisione non disponibile su questo dispositivo: usa Genera PDF o il backup.",file;
- try{file=new File([blob],fn,{type:type})}catch(e){m.textContent=no;return}
- if(!navigator.canShare||!navigator.canShare({files:[file]})){m.textContent=no;return}
- navigator.share({files:[file],title:fn}).then(function(){m.textContent=okMsg;if(ok)ok()},function(e){if(!e||e.name!=="AbortError")m.textContent=no})}
 function pdfBox(){photoBox();var m=el("div","cnt","");m.setAttribute("role","status");
  var pv=el("div","pvw");pv.hidden=true;
  var pb=btn("reset ac","Anteprima PDF",function(){pvBuild(pv,pb);pv.hidden=false;pb.textContent="Aggiorna anteprima PDF"});pb.style.marginTop="10px";
- var dd=el("div","dd inl"),db=btn("reset ac tight dbtn",(ui.dd?"Condividi e PDF ▴":"Condividi e PDF ▾"),function(){ui.dd=!ui.dd;dd.hidden=!ui.dd;db.textContent=ui.dd?"Condividi e PDF ▴":"Condividi e PDF ▾";db.setAttribute("aria-expanded",ui.dd?"true":"false")});
+ var dd=el("div","dd inl"),db=btn("reset ac tight dbtn",(ui.dd?"PDF e scheda ▴":"PDF e scheda ▾"),function(){ui.dd=!ui.dd;dd.hidden=!ui.dd;db.textContent=ui.dd?"PDF e scheda ▴":"PDF e scheda ▾";db.setAttribute("aria-expanded",ui.dd?"true":"false")});
  db.setAttribute("aria-expanded",ui.dd?"true":"false");dd.hidden=!ui.dd;ddBuild(dd);
  app.append(pb,db,dd,m,pv)}
 function pvBuild(c,pb){var bl=V[view].blocks(S),mt=pdfMeta(bl),R=pdfRows(bl),F=PH[view]||[],h,x,u;c.textContent="";
@@ -1018,8 +1013,8 @@ function pcBox(){var N=pcNew(),bx=el("div","pcx"),m=el("div","cnt","");m.setAttr
   /* Google Drive collegato: il file va direttamente nella cartella condivisa */
   if(gd&&!sh&&navigator.onLine){if(!gTokC()){lsSet("gla_gsend",L.length===arcVis().length&&L.length!==pcNew().length?"all":"new");if(!gAuto("send"))gLogin("send");return}
    m.textContent="Invio su Google Drive…";gUp(f.t,f.fn).then(ok,function(e){if(e&&e.message==="login"){lsSet("gla_gsend","new");if(!gAuto("send"))gLogin("send");return}
-    m.textContent="Invio su Google Drive non riuscito. ";m.append(btn("reset tight","Condividi il file",function(){go(L,1,1)}))});return}
-  if(share&&CANSH)shareFile(bl,f.fn,"text/plain",m,"",ok);else saveFile(bl,f.fn,ok,function(){m.textContent="Salvataggio non riuscito."})}
+    m.textContent="Invio su Google Drive non riuscito. ";m.append(btn("reset tight","Salva il file",function(){go(L,1,1)}))});return}
+  saveFile(bl,f.fn,ok,function(){m.textContent="Salvataggio non riuscito."})}
  var sg=el("div","seg");sg.append(btn(N.length?"on":"","Invia al PC · "+N.length+(N.length===1?" nuovo":" nuovi"),function(){go(pcNew(),1)}),btn("","Tutto ("+arcVis().length+")",function(){go(ARC.slice(),1)}));
  bx.append(sg,m);
  if(GD.ok&&!gd)bx.append(el("div","cnt","Per inviare direttamente nella cartella condivisa collega Google Drive dall'ingranaggio ⚙ in home."));
@@ -1360,17 +1355,16 @@ function render(){
  if(!PS||last){if(view==="prep"){app.append(btn("reset tight","Mail al magazzino",function(){mailGo(magMail(S))}));pdfBox()}if(!SOLO&&!EDIT)arcBox();if(PS&&!EDIT)rstBox()}
  passiFrame();pendGo()}
 
-/* ---------- menu Condividi della scheda ---------- */
+/* ---------- menu PDF e scheda ---------- */
 function ddBuild(dd){dd.textContent="";var m=el("div","cnt","");m.setAttribute("role","status");m.style.margin="6px 8px";
  function it(lab,sub,fn){var b=btn("ddi",null,fn);b.append(el("b",0,lab),el("span",0,sub));dd.append(b)}
  dd.append(el("div","ddh","PDF della checklist"));
- it("Condividi PDF","WhatsApp, email…",function(){pdfGate(function(){var r=pdfFile();shareFile(new Blob([r.u],{type:"application/pdf"}),r.fn,"application/pdf",m,"PDF condiviso.")},"Condividi comunque",m)});
  it("Genera PDF","Crea e salva il PDF della checklist",function(){pdfGate(function(){dlPdf(m)},"Scarica comunque",m)});
  dd.append(el("div","ddh","Scheda da riprendere"));
  if(GD.ok&&lsGet("gla_gd")==="1"){it("Passa a un collega","Va su Drive: la trova in «In arrivo» e continua da qui",function(){passTo(m)});
 }
- it("Scheda come file","Condividi o salva: un collega la carica e continua da qui",function(){if(!hasData(S)){m.textContent="Scheda vuota: niente da condividere.";return}var r=bkFile(),bl=new Blob([r.t],{type:"text/plain"});
-  var cs=0;try{cs=CANSH&&navigator.canShare&&navigator.canShare({files:[new File([bl],r.fn,{type:"text/plain"})]})}catch(e){}if(cs)shareFile(bl,r.fn,"text/plain",m,"Scheda condivisa.",function(){});else saveFile(bl,r.fn,function(){m.textContent="Scheda salvata nei Download: «"+r.fn+"»."},function(){m.textContent="Salvataggio non riuscito."})});
+ it("Scheda come file","Salva il file: un collega lo carica e continua da qui",function(){if(!hasData(S)){m.textContent="Scheda vuota: niente da salvare.";return}var r=bkFile(),bl=new Blob([r.t],{type:"text/plain"});
+  saveFile(bl,r.fn,function(){m.textContent="Scheda salvata nei Download: «"+r.fn+"»."},function(){m.textContent="Salvataggio non riuscito."})});
  var fi=document.createElement("input");fi.type="file";fi.accept=DOCACC;fi.hidden=true;
  fi.onchange=function(){var f=fi.files&&fi.files[0];fi.value="";if(!f)return;var rd=new FileReader();
   rd.onload=function(){var r=bkRead(String(rd.result||""));ui.dd=0;
@@ -1738,10 +1732,10 @@ function route(){ui.fo=0;document.body.style.overflow="";
  if(/^#crmbz=/.test(location.hash)){try{CRMBZ=JSON.parse(decodeURIComponent(location.hash.slice(7)))}catch(e){CRMBZ=null}try{history.replaceState(null,"",location.pathname+location.search)}catch(e){}if(CRMBZ){setTimeout(crmBozza,0)}}
  if(/^#crm=/.test(location.hash)){try{CRMP=JSON.parse(decodeURIComponent(location.hash.slice(5)))}catch(e){CRMP=null}try{history.replaceState(null,"",location.pathname+location.search+"#inst")}catch(e){location.hash="#inst";return}}
  var h=location.hash.replace("#","");if(SOLO)h=SOLO;
- if(V[h]){view=h;S=load(h);rui();if(SHP&&!SHP.all&&SHP.it[0].v===h){ui.bkPend=SHP;SHP=null}bkMsg=bkNext;bkNext="";ttl.textContent=V[h].title;back.hidden=!!SOLO;render();window.scrollTo(0,0)}
+ if(V[h]){view=h;S=load(h);rui();bkMsg=bkNext;bkNext="";ttl.textContent=V[h].title;back.hidden=!!SOLO;render();window.scrollTo(0,0)}
  else if(h==="arc"){rui();bkMsg="";bkNext="";arcView();window.scrollTo(0,0)}
  else if(h==="rma"){rui();bkMsg="";bkNext="";rmaView();window.scrollTo(0,0)}
- else{ui.bkPend=null;if(SHP&&SHP.all){ui.bkPend=SHP;SHP=null}bkNext="";home();bkMsg="";window.scrollTo(0,0)}}
+ else{ui.bkPend=null;bkNext="";home();bkMsg="";window.scrollTo(0,0)}}
 back.onclick=function(){location.hash=""};
 window.addEventListener("hashchange",route);
 /* ---------- accesso con password ---------- */
@@ -1759,22 +1753,12 @@ function lockScreen(go){ttl.textContent="Glory";back.hidden=true;gear.hidden=tru
  w.append(ic,el("h2",0,"Glory 2.0"),el("p","cnt","Strumento interno: inserisci la password per entrare."),pw,rl,btn("reset ac tight","Entra",tryIn),m);
  app.append(w);setTimeout(function(){try{pw.focus()}catch(e){}},50)}
 var started=0;
-var SHP=null;
-/* file arrivato con "Condividi" › Glory (WhatsApp, email, File…) */
-function shareIn(){if(!window.caches)return;
- caches.open("glory-share").then(function(c){return c.match("pending").then(function(rs){if(!rs)return;
-  return rs.text().then(function(t){c.delete("pending");var r=bkRead(t);
-   if(!r){bkMsg="Il file condiviso non è una scheda Glory: usa un file «Scheda Glory» o un backup.";location.hash="";route();return}
-   if(r.all){SHP=r;bkMsg="Backup ricevuto: confermi il caricamento qui sotto.";if(location.hash){location.hash=""}else route();return}
-   var v=r.it[0].v;
-   if(hasData(load(v))){SHP=r;if(location.hash==="#"+v)route();else location.hash="#"+v}
-   else bkApply(r)})})}).catch(function(){})}
 function startApp(){if(started)return;started=1;
  if(GBK&&GBK.st==="rma"){RMAM=GBK.ok?"Accesso a Google rinnovato: tocca di nuovo «Salva come macchina in arrivo».":"Accesso a Google non riuscito.";GBK=null}
  if(GBK&&GBK.st==="crmbz"){var zb=null;try{zb=JSON.parse(sessionStorage.getItem("gla_crmbz")||"null");sessionStorage.removeItem("gla_crmbz")}catch(e){}var gok=GBK.ok;GBK=null;if(zb&&gok){CRMBZ=zb;setTimeout(crmBozza,0)}else if(zb)topMsg="Accesso a Google non riuscito: contratto non messo in arrivo."}
  if(GBK&&GBK.st==="link"){if(GBK.ok){lsSet("gla_gd","1");topMsg="Google Drive collegato: vale anche per l'Archivio squadra."}else topMsg="Accesso a Google "+(GBK.err==="access_denied"?"annullato.":"non riuscito.");GBK=null}
  if(GBK&&(GBK.st==="arr"||GBK.st==="pass")){if(GBK.st==="pass")topMsg=GBK.ok?"Accesso a Google rinnovato: ripeti «Passa a un collega».":"Accesso a Google non riuscito.";GBK=null}
- if(GD.ok&&lsGet("gla_gd")==="1"){if(gTokC())setTimeout(function(){tSync(1)},1500);else if(navigator.onLine&&!location.hash.replace("#","")&&gAuto("arr"))return}try{if(location.search)history.replaceState(null,"",location.pathname+location.hash)}catch(e){}route();shareIn();if(navigator.onLine)setTimeout(function(){updCheck(0)},1500)}
+ if(GD.ok&&lsGet("gla_gd")==="1"){if(gTokC())setTimeout(function(){tSync(1)},1500);else if(navigator.onLine&&!location.hash.replace("#","")&&gAuto("arr"))return}try{if(location.search)history.replaceState(null,"",location.pathname+location.hash)}catch(e){}route();if(navigator.onLine)setTimeout(function(){updCheck(0)},1500)}
 window.removeEventListener("hashchange",route);
 window.addEventListener("hashchange",function(){if(started)route()});
 if(EDIT){document.documentElement.classList.add("edit");phInit(function(){window.edReady=1})}

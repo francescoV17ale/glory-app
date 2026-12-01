@@ -1,0 +1,32 @@
+name: Test automatici
+
+# A ogni caricamento su GitHub prova l'app e il programma archivio in un Chrome automatico.
+# Se qualcosa non va: segno rosso ✗ e mail di avviso. Il sito si pubblica comunque (solo avviso).
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Installa gli strumenti di test
+        run: |
+          pip install -r tests/requirements.txt
+          python -m playwright install --with-deps chromium
+      - name: Esegui i test
+        run: python -m pytest tests -v
+      - name: Salva le schermate
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: schermate
+          path: test-results/
+          if-no-files-found: ignore
+          retention-days: 14

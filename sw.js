@@ -1,7 +1,6 @@
 /* Glory · Attività tecniche — service worker (funzionamento offline)
    Quando pubblichi una nuova versione: aumenta il numero qui sotto, VER in index.html e "ver" in version.json (tutti uguali). */
-const CACHE = "glory-v116";
-const SHARE = "glory-share";
+const CACHE = "glory-v117";
 const FILES = ["./", "index.html", "shared.js", "manifest.webmanifest", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "pdf.min.mjs", "pdf.worker.min.mjs"];
 
 self.addEventListener("install", e => {
@@ -11,27 +10,17 @@ self.addEventListener("install", e => {
 self.addEventListener("activate", e => {
   e.waitUntil(
     caches.keys()
-      .then(k => Promise.all(k.filter(x => x !== CACHE && x !== SHARE && x.startsWith("glory-v")).map(x => caches.delete(x))))
+      .then(k => Promise.all(k.filter(x => x !== CACHE && (x.startsWith("glory-v") || x === "glory-share")).map(x => caches.delete(x))))
       .then(() => self.clients.claim())
   );
 });
 
 /* Risponde subito dalla copia salvata e intanto scarica l'eventuale versione nuova. */
-/* "Condividi" › Glory: riceve il file della scheda, lo mette da parte e apre l'app che lo carica */
 self.addEventListener("fetch", e => {
   const u = new URL(e.request.url);
+  /* «Condividi» è stato tolto: un APK vecchio può ancora mandare qui un file; lo ignoriamo e apriamo l'app */
   if (e.request.method === "POST" && u.pathname.endsWith("/share-target")) {
-    e.respondWith((async () => {
-      let t = "";
-      try {
-        const fd = await e.request.formData();
-        const f = fd.get("file");
-        t = f && typeof f.text === "function" ? await f.text() : String(fd.get("text") || "");
-      } catch (err) {}
-      const c = await caches.open(SHARE);
-      await c.put("pending", new Response(t));
-      return Response.redirect(new URL("./?condivisa=1", self.registration.scope).href, 303);
-    })());
+    e.respondWith(Response.redirect(new URL("./", self.registration.scope).href, 303));
     return;
   }
   if (e.request.method !== "GET") return;

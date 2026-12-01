@@ -19,6 +19,7 @@ Tutto è statico (HTML + JavaScript, nessun server): pubblicato con GitHub Pages
 - Programma: aumentare `CACHE` (`glory-archivio-vNN`) in `archivio/sw.js`.
 - Se cambia `shared.js`, aumentare entrambi.
 - Il push su `main` pubblica il sito; app e programma si aggiornano alla riapertura.
+- Test automatici in `tests/` (vedi `tests/LEGGIMI.md`): GitHub li esegue a ogni push (scheda Actions); se falliscono arriva un avviso, ma il sito si pubblica comunque.
 
 ## Dati
 - **Telefono**: schede in corso in `localStorage` (chiavi `gla_*`); archivio lavori e foto in IndexedDB `glory_archivio`. Ogni lavoro ha un codice unico `u` (`<dispositivo>-<id>`, o quello ricevuto). Eliminare sposta nel cestino (`del` = data): dopo 30 giorni il lavoro viene cancellato. Indice della squadra in `gla_ix`; nome scelto dalla squadra in `gla_me` (id) e `gla_tec`.
@@ -39,7 +40,7 @@ Tutto è statico (HTML + JavaScript, nessun server): pubblicato con GitHub Pages
 - Client OAuth web e ID della cartella nelle costanti `GD` di `shared.js`. Ambito `https://www.googleapis.com/auth/drive`; app in modalità prova (utenti di prova su Google Cloud, progetto `bustling-joy-515709-g0`).
 - URI di reindirizzamento autorizzati: `…/glory-app/` e `…/glory-app/archivio/`.
 - Token di 1 ora in `localStorage` (`gla_gtok`), condiviso tra app e programma; rinnovo automatico con `prompt=none` e `login_hint` (al massimo ogni 10 minuti).
-- Senza Drive il programma importa i file a mano (Importa file); l'app condivide schede e lavori come file.
+- Senza Drive il programma importa i file a mano (Importa file); l'app salva schede e lavori come file (Scarica).
 
 ## Accesso all'app
 Password comune per la squadra (hash `PWH` in `index.html`): è solo un filtro, non una protezione. Per un login vero (per esempio con il CRM aziendale) va sostituita la schermata di accesso in `index.html`.
