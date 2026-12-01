@@ -193,3 +193,27 @@ def test_installazione_mail_magazzino_richiesta_ddt(telefono):
     assert "Richiesta DDT · Installazione · CV-5216" in u and "preparare il DDT" in u and "RBW" in u
     assert pg.get_by_role("button", name="Mail al magazzino", exact=True).count() == 0
     telefono.nessun_errore()
+
+
+def test_dotazione_chiesta_dopo_scelta_tipo_e_passo_arancione(telefono):
+    """In loco a passi: il tipo si sceglie al passo 2, il controllo dotazione scatta lo stesso; passo 1 non verde con ★ mancanti."""
+    pg = telefono.apri("#loc")
+    pg.evaluate("localStorage.setItem('gla_vista','passi');1")
+    pg.reload()
+    pg.evaluate("S={tec:'F',dt:'2026-12-01',rf:'1',cl:'Bar',se:'Roma',sc:'Pulizia e revisione',md:'CI-5'};save();siSet(view,1);render();1")
+    pg.evaluate("goStep(2);1")
+    assert "Dotazione mancante" in pg.inner_text(".ovl")
+    pg.get_by_role("button", name="Torna alla dotazione").click()
+    assert pg.evaluate("curStep()") == 0
+    assert "done" not in pg.locator("button.dot").first.get_attribute("class")
+    telefono.nessun_errore()
+
+
+def test_passo_corrente_resta_se_cambiano_i_passi(telefono):
+    """Se si aggiunge un passo prima (SNG Cloud), la scheda resta sullo stesso passo."""
+    pg = telefono.apri("#inst")
+    pg.evaluate("localStorage.setItem('gla_vista','passi');1")
+    pg.reload()
+    pg.evaluate("S={tec:'F',n:1,m1:'CI-10X'};save();render();var k=ST.map(function(s){return s.x}).indexOf('Consegna');siSet(view,k);render();S.bo='Sì';save();render();1")
+    assert pg.evaluate("ST[curStep()].x") == "Consegna"
+    telefono.nessun_errore()

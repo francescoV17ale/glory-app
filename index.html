@@ -454,7 +454,7 @@ var NEWS=[["inst","Installazione"],["prep","Preparazione macchine"],["rip","Ripa
 var LS=null;
 try{localStorage.setItem("gla_t","1");localStorage.removeItem("gla_t");LS=localStorage}catch(e){}
 function lsGet(k){try{return LS?LS.getItem(k):null}catch(e){return null}}
-var VER=123,svEl=null;
+var VER=124,svEl=null;
 function svWarn(on){if(!svEl){if(!on)return;svEl=document.createElement("div");svEl.setAttribute("role","alert");svEl.textContent="Salvataggio non riuscito: i dati di questa scheda non sono al sicuro. Salva un backup o genera il PDF adesso.";svEl.style.cssText="position:fixed;left:0;right:0;bottom:0;z-index:50;padding:12px 16px;background:#b3261e;color:#fff;font-weight:600;font-size:15px";document.body.appendChild(svEl)}svEl.hidden=!on}
 function lsSet(k,v){try{if(LS){LS.setItem(k,v);svWarn(0)}}catch(e){svWarn(1)}}
 function tecRm(){return true}
@@ -539,7 +539,12 @@ function ddtSend(){if(view!=="inst"||!ddtHas())return;var m=el("div","cnt");m.se
     navigator.share({files:[f],title:T.sogg,text:T.corpo}).then(function(){m.textContent="Indirizzo copiato: incollalo nel destinatario ("+em+")."},function(){m.textContent="Invio annullato."});m.textContent="Indirizzo copiato: incollalo nel destinatario ("+em+").";return}
    mailGo("mailto:"+em.replace(/[?&\s]/g,"")+"?subject="+encodeURIComponent(T.sogg)+"&body="+encodeURIComponent(T.corpo));
    if(f)saveFile(f,f.name,function(){m.textContent="DDT scaricato: allegalo alla mail che si è aperta."},function(){m.textContent="Allega il DDT alla mail che si è aperta."});else m.textContent="Il file originale del DDT non è su questo dispositivo: allegalo a mano."})}),m)}
-function dotClr(v){var o=dotSt();Object.keys(o).forEach(function(k){if(k.indexOf(v+":")===0||k.indexOf("ok:"+v+":")===0)delete o[k]});dotSet(o)}
+function dotClr(v){visClr(v);var o=dotSt();Object.keys(o).forEach(function(k){if(k.indexOf(v+":")===0||k.indexOf("ok:"+v+":")===0)delete o[k]});dotSet(o)}
+/* passi già visti (per far diventare verdi i passi senza voci obbligatorie) */
+function visGet(){var o={};try{o=JSON.parse(lsGet("gla_vis")||"{}")||{}}catch(e){}return o}
+function visHas(x){return (visGet()[view]||[]).indexOf(x)>=0}
+function visAdd(x){var o=visGet(),a=o[view]||[];if(a.indexOf(x)<0){a.push(x);o[view]=a;lsSet("gla_vis",JSON.stringify(o))}}
+function visClr(v){var o=visGet();if(o[v]){delete o[v];lsSet("gla_vis",JSON.stringify(o))}}
 function dotSt(){var o={};try{o=JSON.parse(sessionStorage.getItem("gla_dot")||"{}")||{}}catch(e){}return o}
 function dotSet(o){try{sessionStorage.setItem("gla_dot",JSON.stringify(o))}catch(e){}}
 function dotSi(){var k=dotKey(),o=dotSt(),z=view+":"+k;return {k:k,z:z,o:o,on:o[z]||[]}}
@@ -547,8 +552,8 @@ function dotMiss(){var D=dotSi();if(!D.k)return [];return dotList(tmLoad(),D.k).
 function dotOk(set){var o=dotSt(),z="ok:"+view+":"+dotKey();if(set){o[z]=1;dotSet(o)}return !!o[z]}
 function dotStep(){for(var i=0;i<ST.length;i++)if(ST[i].it.some(function(b){return b.t==="dot"}))return i;return -1}
 function dotAsk(M,ok){var ov=el("div","ovl"),d=el("div","dlg");ov.setAttribute("role","dialog");ov.setAttribute("aria-modal","true");
- d.append(el("h2",0,"Dotazione"),el("p",0,"Non hai spuntato: "+M.join(", ")+"."),el("p","mu","Non è bloccante: puoi proseguire lo stesso."));var sg=el("div","seg");
- sg.append(btn("dgf","Prosegui lo stesso",function(){ov.remove();ok()}),btn("","Torna alla dotazione",function(){ov.remove();ui.dotOn=1;render()}));d.append(sg);ov.append(d);document.body.append(ov)}
+ d.append(el("h2",0,"Dotazione mancante"),el("p",0,"Non hai spuntato: "+M.join(", ")+"."),el("p","mu","Non è bloccante: puoi proseguire lo stesso."));var sg=el("div","seg");
+ sg.append(btn("dgf","Prosegui lo stesso",function(){ov.remove();ok()}),btn("on","Torna alla dotazione",function(){ov.remove();ui.dotOn=1;var k=dotStep();if(passi()&&k>=0&&k!==curStep()){siSet(view,k);render();window.scrollTo(0,0)}else render()}));d.append(sg);ov.append(d);document.body.append(ov)}
 function dotBox(){var D=dotSi();if(!D.k)return;var L=dotList(tmLoad(),D.k);if(!L.length)return;
  var nd=L.filter(function(x){return D.on.indexOf(x.t)>=0}).length,ms=L.filter(function(x){return x.s&&D.on.indexOf(x.t)<0}).length,w=el("div","dotw"+(ms?" dotm":""));
  var h=btn("doth","🧰 Dotazione · "+nd+" di "+L.length+(ms?" · "+ms+(ms===1?" importante mancante":" importanti mancanti"):"")+(ui.dotOn?" ‹":" ›"),function(){ui.dotOn=!ui.dotOn;render()});h.setAttribute("aria-expanded",ui.dotOn?"true":"false");w.append(h);
@@ -579,7 +584,7 @@ function magMail(s){var o=[],cl=crm(s.cl),rv=s.rv?crm(s.rvn):null,ss=[],i,t,v=vi
   if(es==="Riparato"&&de){L("Destinazione",de==="Spedizione"?"spedizione"+(s.r1_sp?" "+sp[s.r1_sp]:""):de.toLowerCase());if(de==="Spedizione")L("Indirizzo di spedizione",String(s.r1_spa||"").trim()||"…")}}
  else if(v==="inst"){ss=["Richiesta DDT · Installazione",s.cv?cvLbl(s.cv):""];o.push("vi chiedo di preparare il DDT per l'installazione.","");cli();L("CV",s.cv);L("Sede",s.se);devs();if(String(s.altm||"").trim())L("Materiale fornito",s.altm);
   if(s.rx){var nr=devN(s,"x_");for(i=1;i<=nr;i++){var qx=PX[s["x_m"+i]]||"";o.push("Ritirato"+(nr>1?" "+i:"")+": Glory "+(s["x_m"+i]||"…")+" · RBW"+qx+"-"+(String(s["x_a"+i]||"").trim()||"…")+" · RCW"+qx+"-"+(String(s["x_c"+i]||"").trim()||"…")+(String(s["x_mt"+i]||"").trim()?" · impianto "+String(s["x_mt"+i]).trim():""))}if(s.x_dn==="Sì")L("Danni sul ritirato",String(s.x_dnd||"").trim()||"sì")}}
- else if(v==="loc"){var U=locUnits(s),dest=s.cfd||(s.pes==="Non risolto"?s.pde:"");ss=["Intervento in loco",s.rf?"rif. "+String(s.rf).trim():""];
+ else if(v==="loc"){var U=locUnits(s),dest=locPre(s)&&s.pes==="Non risolto"?s.pde:(s.cfe==="Problematica rilevata"&&s.cfx==="Non risolta"?s.cfd:"");ss=["Intervento in loco",s.rf?"rif. "+String(s.rf).trim():""];
   o.push(dest==="Ritiro per riparazione in laboratorio"?"dispositivo da ritirare per riparazione in laboratorio.":dest==="Nuovo intervento"?"serve un nuovo intervento.":s.cfe==="Tutto OK"?"intervento concluso, dispositivo operativo.":"intervento in loco.","");
   cli();L("Riferimento",s.rf);L("Sede",s.se);o.push("Dispositivo: Glory "+(s.md||"…")+U.filter(function(u){return u.m}).map(function(u){return " · "+u.full}).join("")+(String(s.mt||"").trim()?" · impianto "+String(s.mt).trim():""));
   t=[];U.forEach(function(u){t=t.concat(pz(u.p))});if(t.length)L("Pezzi sostituiti",t.join(", "))}
@@ -752,7 +757,7 @@ function check(bl){var bad=[],warn=[],s=S,i,n,sec="",sub="";
    if(!s.x_dn){warn.push("Ritiro: danni riscontrati (Sì o No)");MK["Ritiro: danni riscontrati (Sì o No)"]="x_dn"}else if(s.x_dn==="Sì")want("x_dnd","Descrizione dei danni del dispositivo ritirato")}
   if(s.bo==="Sì"){need("sng","Sistema del gestionale del cliente (Windows o Android)");if(!(+s.nsv||0)&&!(+s.ncl||0))warn.push("Numero di postazioni server e client SNG")}
   if(n&&s.sur!=="Sì, impostato"&&s.sur!=="No")warn.push("Surplus (fondo cassa): chiedi al cliente se lo vuole");
-  want("cv","Codice contratto (CV)");if(s.rv)want("rvn","Rivenditore");want("cl","Cliente");if(s.f3)want("ric","Nome di chi riceve le chiavi")}
+  want("cv","Codice contratto (CV)");if(s.rv)want("rvn","Rivenditore");want("cl","Cliente");if(s.f3&&devN(s))want("ric","Nome di chi riceve le chiavi")}
  else if(view==="loc"){need("rf","Riferimento dell'intervento");need("sc","Su cosa è stato fatto l'intervento");if(s.sc==="Dispositivo / altro")need("sp","Specifica il dispositivo o l'oggetto dell'intervento");else need("md","Modello del dispositivo");if(s.rv)want("rvn","Rivenditore");want("cl","Cliente");
   if(!s.ct1||!s.ct2)warn.push("Verifiche sul posto: alimentazione e rete (OK o Problema)");
   var stp=locPre(s)&&s.pes!=="Risolto";if(locPre(s)){need("ppb","Problematica riscontrata nelle verifiche sul posto");if(!s.pes)bad.push("Esito delle verifiche sul posto (risolto o non risolto)")}
@@ -1462,16 +1467,17 @@ function steps(bl){var st=[{x:"Dati del lavoro",it:[]}],nn=[];
 function optT(b){return b.opt||b.cmp||/^Facoltativo/.test(b.a||"")||/(_er|^se|^ric|^chp|^rvn)$/.test(b.id)}
 function stat(st){var t=0,d=0,i;
  if(st.end){var r=check(BL);return {t:1,d:(r.bad.length||r.warn.length)?0:1}}
- var o=0;st.it.forEach(function(b){if(b.memo||b.opt){if(b.id&&S[b.id])o++;return}
+ var o=0;st.it.forEach(function(b){if(b.t==="dot"){var D=dotSi();if(D.k)dotList(tmLoad(),D.k).forEach(function(x){if(x.s){t++;if(D.on.indexOf(x.t)>=0)d++}})}
+  if(b.memo||b.opt){if(b.id&&S[b.id])o++;return}
   if(b.t==="c"||b.t==="g"||b.t==="sel"){t++;if(S[b.id])d++}
   else if(b.t==="t"&&!optT(b)){t++;if(gv(b.id))d++}
   else if(b.t==="cnt"){var BP=b.p||"";for(i=1;i<=devN(S,BP);i++){t+=2;if(gv(BP+"a"+i))d++;if(gv(BP+"c"+i))d++}}});
  return {t:t,d:d,o:o}}
-function siSet(v,i){SI[v]=i;lsSet("gla_si",JSON.stringify(SI))}
-function curStep(){var i=+SI[view]||0;if(i>=ST.length)i=ST.length-1;if(i<0)i=0;if(SI[view]!==i)siSet(view,i);return i}
-function goStep(i){var M=i>curStep()?dotMiss():[];if(M.length&&dotStep()===curStep()&&!dotOk()){dotAsk(M,function(){dotOk(1);goStep(i)});return}siSet(view,i);ui.help={};render();window.scrollTo(0,0)}
+function siSet(v,i){SI[v]=i;if(v===view&&ST[i])SI[v+"_x"]=ST[i].x;else delete SI[v+"_x"];lsSet("gla_si",JSON.stringify(SI))}
+function curStep(){var i=+SI[view]||0,x=SI[view+"_x"];if(x&&(!ST[i]||ST[i].x!==x)){var j=ST.map(function(t){return t.x}).indexOf(x);if(j>=0)i=j}if(i>=ST.length)i=ST.length-1;if(i<0)i=0;if(SI[view]!==i)siSet(view,i);return i}
+function goStep(i){var c=curStep(),M=i>c?dotMiss():[];if(M.length&&!dotOk()){dotAsk(M,function(){dotOk(1);goStep(i)});return}if(ST[c]&&!ST[c].end)visAdd(ST[c].x);siSet(view,i);ui.help={};render();window.scrollTo(0,0)}
 function railBuild(){var n=el("nav","rail"),cur=curStep();n.id="rail";n.setAttribute("aria-label","Passi della scheda");
- ST.forEach(function(st,k){var q=stat(st),c=q.t?(q.d>=q.t?" done":q.d>0?" part":""):(q.o?" done":""),b=btn("dot"+c+(k===cur?" cur":""),st.end?"✓":String(k+1),function(){goStep(k)});
+ ST.forEach(function(st,k){var q=stat(st),c=q.t?(q.d>=q.t?" done":q.d>0?" part":""):(q.o||visHas(st.x)?" done":""),b=btn("dot"+c+(k===cur?" cur":""),st.end?"✓":String(k+1),function(){goStep(k)});
   b.setAttribute("aria-label","Passo "+(k+1)+": "+st.x);if(k===cur)b.setAttribute("aria-current","step");n.append(b)});
  return n}
 function dockBuild(){var cur=curStep(),last=cur===ST.length-1,q=stat(ST[cur]),rest=q.t-q.d,d=el("div","dock"),a;d.id="dock";
