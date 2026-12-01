@@ -252,7 +252,7 @@ function status2(){}
 var IXH="";
 function errCod(r){var s=r.s||{},e=[];Object.keys(s).forEach(function(k){if(/(^|[_0-9])er$/.test(k)&&g(s,k)&&e.indexOf(g(s,k))<0)e.push(g(s,k))});return e}
 function indOut(){if(!MAIN||!GDON||!gTokC())return Promise.resolve();
- var I=vis().map(function(r){return {u:r.u,v:r.v,n:r.n||"",d:tLav(r),st:stato(r),t:r.tec||"",c:cliente(r),m:mats(r).map(function(m){return m.v}).filter(Boolean),e:errCod(r),f:r.src||"",p:r.nph||(Array.isArray(r.ph)?r.ph.length:0)}}),h=JSON.stringify(I);
+ var I=vis().filter(function(r){return !riserv(r)}).map(function(r){return {u:r.u,v:r.v,n:r.n||"",d:tLav(r),st:stato(r),t:r.tec||"",c:cliente(r),m:mats(r).map(function(m){return m.v}).filter(Boolean),e:errCod(r),f:r.src||"",p:r.nph||(Array.isArray(r.ph)?r.ph.length:0)}}),h=JSON.stringify(I);
  if(h===IXH)return Promise.resolve();return cloudPut(SUB,"_indice.json",JSON.stringify({glory:2,ix:1,saved:Date.now(),l:I})).then(function(ok){if(ok)IXH=h}).catch(function(){})}
 /* backup settimanale (PC principale): elenco lavori, etichette e commenti in _backup; si tengono gli ultimi 4. Le foto restano nei file dei tecnici su Drive. */
 var BKT=0;
@@ -311,7 +311,10 @@ function modelli(r){var s=r.s||{},o=[];Object.keys(s).forEach(function(k){var v=
 function rivend(r){var s=r.s||{};return s.rv?String(s.rvn||"").trim():""}
 var PREV=0;function nuovo(r){return (+r.imp||0)>PREV}
 function hid(r){var x=TEAM.hid[r.u];return !!(x&&x.on)}
-function vis(){return L.filter(function(r){return !hid(r)})}
+/* scheda in arrivo riservata a una persona (arr.to) e non ancora presa: la vede solo lei */
+function riserv(r){return !!(r.arr&&r.arr.to&&!presa(r))}
+function mioRis(r){return String(r.arr.to).trim().toLowerCase()===String(NOME||"").trim().toLowerCase()}
+function vis(){return L.filter(function(r){return !hid(r)&&!(riserv(r)&&!mioRis(r))})}
 function mk(v){return String(v||"").toUpperCase().replace(/\s+/g,"")}
 function tags(){return Object.keys(TEAM.defs).filter(function(id){return !TEAM.defs[id].del}).map(function(id){var d=TEAM.defs[id];return {id:id,n:d.n,c:d.c,o:+d.o||0}}).sort(function(a,b){return a.o-b.o||a.n.localeCompare(b.n)})}
 function tagOf(id){var d=TEAM.defs[id];return d&&!d.del?{id:id,n:d.n,c:d.c}:null}
