@@ -454,7 +454,7 @@ var NEWS=[["inst","Installazione"],["prep","Preparazione macchine"],["rip","Ripa
 var LS=null;
 try{localStorage.setItem("gla_t","1");localStorage.removeItem("gla_t");LS=localStorage}catch(e){}
 function lsGet(k){try{return LS?LS.getItem(k):null}catch(e){return null}}
-var VER=124,svEl=null;
+var VER=125,svEl=null;
 function svWarn(on){if(!svEl){if(!on)return;svEl=document.createElement("div");svEl.setAttribute("role","alert");svEl.textContent="Salvataggio non riuscito: i dati di questa scheda non sono al sicuro. Salva un backup o genera il PDF adesso.";svEl.style.cssText="position:fixed;left:0;right:0;bottom:0;z-index:50;padding:12px 16px;background:#b3261e;color:#fff;font-weight:600;font-size:15px";document.body.appendChild(svEl)}svEl.hidden=!on}
 function lsSet(k,v){try{if(LS){LS.setItem(k,v);svWarn(0)}}catch(e){svWarn(1)}}
 function tecRm(){return true}
@@ -1342,7 +1342,7 @@ function render(){
  if(PS){app.append(el("div","eyeb","Passo "+(cs+1)+" di "+ST.length),el("h2","ptitle",ST[cs].x));if(ST[cs].end)stepClose()}
  else{var bar=el("div","bar"),fi=document.createElement("i");fi.style.width=(pr.t?pr.d/pr.t*100:0)+"%";bar.append(fi);
   app.append(bar,el("div","cnt",pr.d+" di "+pr.t+" completati"))}
- crmBox();cvWarn();if(!PS||cs===0)ddtBtn();
+ crmBox();cvWarn();if(!PS||cs===0){dapFind();ddtBtn()}
  var mg=null;
  list.forEach(function(x){
   if(x.t!=="mat")mg=null;
@@ -1612,7 +1612,7 @@ function applyDoc(R){var F=R.ser,B=F.filter(function(x){return x.t==="B"}),C=F.f
   devSort()}
  else if(view==="loc"&&F.length){if(!S.md)S.md=md;if(B[0])S.r1_mat=B[0].n;if(C[0])S.r2_mat=C[0].n;if(!S.sc)S.sc=B[0]&&C[0]?"Entrambi i moduli":B[0]?"Modulo banconote":"Modulo monete"}
  else if(view==="rip"&&F.length){F.slice(0,2).forEach(function(x,k){var p="r"+(k+1)+"_";S[p+"tp"]=x.t==="B"?"Banconote":"Monete";S[p+"md"]=x.md;S[p+"mat"]=x.n});if(F.length>1)S.rn=2}
- else if(view==="prep"&&F.length){if(!S.m)S.m=md;if(prepMode(S)==="Downgrade CI-5"&&C.length){C.forEach(function(x,k){S[mrk(k+1)]=x.n});S.dn=Math.max(+S.dn||1,C.length)}else{if(B[0])S.mtB=B[0].n;if(C[0])S.mtM=C[0].n}}
+ else if(view==="prep"&&F.length){if(RD.pm){md=RD.pm;B=B.filter(function(x){return x.md===md});C=C.filter(function(x){return x.md===md});if(RD.pb)B=B.slice(RD.pb);if(RD.pc)C=C.slice(RD.pc);S.m=md}if(!S.m)S.m=md;if(prepMode(S)==="Downgrade CI-5"&&C.length){C.forEach(function(x,k){S[mrk(k+1)]=x.n});S.dn=Math.max(+S.dn||1,C.length)}else{if(B[0])S.mtB=B[0].n;else if(RD.pm)delete S.mtB;if(C[0])S.mtM=C[0].n;else if(RD.pm)delete S.mtM}}
  save()}
 function loadPdfJs(){if(PJ)return PJ;var L=document.getElementById("pdfjs-lib"),W=document.getElementById("pdfjs-worker"),lu,wu;
  if(L&&W){lu=URL.createObjectURL(new Blob([L.textContent],{type:"text/javascript"}));wu=URL.createObjectURL(new Blob([W.textContent],{type:"text/javascript"}));
@@ -1686,20 +1686,45 @@ function cvDup(cv,skipU,withOpen){var k=cvNorm(cv);if(!k)return "";var T=tmLoad(
   out=p&&p.a&&(+p.ts||0)>=(+a.ts||0)?"è già stato preso da "+p.a:"è già in arrivo ("+(a.bz?"bozza di ":"da ")+(a.a||"?")+(a.ts?" del "+fmtDate(new Date(a.ts)):"")+")"});
  if(!out)arcVis().forEach(function(r){if(!out&&r.v==="inst"&&(r.u||devId()+"-"+r.id)!==skipU&&cvNorm(r.s&&r.s.cv)===k)out="è già nel tuo archivio («"+r.n+"»)"});
  if(!out&&withOpen&&cvNorm(load("inst").cv)===k)out="è già aperto nella tua Installazione";return out}
+/* Installazione: Preparazioni con lo stesso CV (mie o della squadra) → «Prendi matricole e codice impianto» */
+function dapList(){var k=cvNorm(S.cv);if(view!=="inst"||!k)return [];var got=(S._dapU||[]).concat(S._dap&&S._dap.u?[S._dap.u]:[]),no=S._dapNo===k,out=[],seen={};if(no)return [];
+ arcVis().forEach(function(r){var u=r.u||devId()+"-"+r.id;if(r.v==="prep"&&prepFull(r.s)&&cvNorm(r.s.cvc)===k&&got.indexOf(u)<0&&!dapHas(r.s)){seen[u]=1;out.push({u:u,d:r.d,a:r.s.tec,s:r.s})}});
+ (ixGet()||[]).forEach(function(e){if(e.v==="prep"&&cvNorm(e.cv)===k&&!seen[e.u]&&got.indexOf(e.u)<0&&e.f&&!(e.m||[]).some(function(x){for(var i=1;i<=devN(S);i++)if(String(x).indexOf(gv("a"+i)||"§")>=0||String(x).indexOf(gv("c"+i)||"§")>=0)return true;return false}))out.push({u:e.u,d:e.d,a:e.t,e:e,m:e.m})});
+ return out.sort(function(a,b){return (a.d||0)-(b.d||0)})}
+function dapHas(p){var b=String(p.mtB||"").trim(),c=String(p.mtM||"").trim(),i;for(i=1;i<=devN(S);i++)if((b&&gv("a"+i)===b)||(c&&gv("c"+i)===c))return true;return false}
+function dapTake(o,s){var x=prepInst(s,{d:o.d,a:o.a,u:o.u}),i,n=devN(S);
+ for(i=1;i<=n;i++)if(S["m"+i]===s.m&&!gv("a"+i)&&!gv("c"+i))break;if(i>n){S.n=n+1;i=S.n;S["m"+i]=s.m}
+ if(x.a1)S["a"+i]=x.a1;if(x.c1)S["c"+i]=x.c1;if(x.mt1)S["mt"+i]=x.mt1;if(x.mon&&!S.mon)S.mon=x.mon;if(x.adx)S.adx=1;if(x.mtx)S.mtx=1;
+ S._dapU=(S._dapU||[]).concat(o.u);if(!S._dap)S._dap=x._dap;devSort();save();topMsg="Dati presi dalla Preparazione: controllali.";render()}
+function dapFind(){var L=dapList();if(!L.length)return;var bx=el("div","box nb"),m=el("p","cnt");m.setAttribute("role","status");
+ bx.append(el("b",0,L.length>1?"Trovate "+L.length+" Preparazioni con questo CV":"Trovata una Preparazione con questo CV"));
+ L.forEach(function(o){var s=o.s,t=[o.d?fmtDate(new Date(o.d)).slice(0,10):"",o.a,s?s.m:"",s?[s.mtB?"RBW"+(PX[s.m]||"")+"-"+s.mtB:"",s.mtM?"RCW"+(PX[s.m]||"")+"-"+s.mtM:"",s.mtD?"impianto "+s.mtD:""].filter(Boolean).join(" · "):(o.m||[]).join(" · ")].filter(Boolean).join(" · ");
+  bx.append(el("p",0,t),btn("reset ac tight","Prendi matricole e codice impianto",function(){if(s){dapTake(o,s);return}m.textContent="Scarico la Preparazione da Google Drive…";ixRec(o.e).then(function(r){dapTake(o,r.s)},function(){m.textContent="Non riesco a scaricarla: controlla internet e l'accesso a Google."})}))});
+ bx.append(btn("reset tight","Non serve",function(){S._dapNo=cvNorm(S.cv);save();render()}),m);app.append(bx)}
 function cvWarn(){if(view!=="inst"||!S.cv)return;var d=cvDup(S.cv,S._u||(S._arc?devId()+"-"+S._arc:""));if(d)app.append(el("div","box wn",(S.cv)+" "+d+": controlla di non fare un doppione."))}
 /* in fondo all'Installazione: «Metti in arrivo» (bozza senza tecnico per un collega) */
 function instBtn(){if(view!=="prep"||EDIT||!prepFull(S))return;app.append(btn("reset ac tight","🔧 Installa questa macchina",function(){installa(S,{d:Date.now(),a:S.tec,u:S._u||""})}))}
 function miaBox(){if(view!=="inst"||EDIT||!GD.ok||lsGet("gla_gd")!=="1"||!hasData(S))return;var m=el("div","cnt");m.setAttribute("role","status");
  app.append(btn("reset ac tight","📥 Metti in arrivo",function(){passTo(m,1)}),m)}
-function ddtBtn(){if(view!=="inst")return;app.append(btn("reset ac tight ddtb","Hai il DDT? Caricalo e precompilo",function(){RD={open:1};readerDlg()}),btn("reset tight magb","📦 Mail al magazzino · richiesta DDT",function(){mailGo(magMail(S))}))}
+function ddtBtn(){if(view==="prep"&&!EDIT){app.append(btn("reset ac tight ddtb","Hai il DDT? Caricalo e precompilo",function(){RD={open:1};readerDlg()}));return}if(view!=="inst")return;app.append(btn("reset ac tight ddtb","Hai il DDT? Caricalo e precompilo",function(){RD={open:1};readerDlg()}),btn("reset tight magb","📦 Mail al magazzino · richiesta DDT",function(){mailGo(magMail(S))}))}
+/* Preparazione: una scheda = una macchina; se il DDT ne ha più di una scegli quale stai preparando */
+function prepMulti(R){var MD={},nb={},nc={};R.ser.forEach(function(x){MD[x.md]=1;if(x.t==="B")nb[x.md]=(nb[x.md]||0)+1;else nc[x.md]=(nc[x.md]||0)+1});return Object.keys(MD).length>1||Object.keys(nb).some(function(k){return nb[k]>1})||Object.keys(nc).some(function(k){return nc[k]>1})}
+function prepPick(R,bx){var MD=[];R.ser.forEach(function(x){if(MD.indexOf(x.md)<0)MD.push(x.md)});if(!RD.pm||MD.indexOf(RD.pm)<0)RD.pm=MD[0]||"";
+ var B=R.ser.filter(function(x){return x.md===RD.pm&&x.t==="B"}),C=R.ser.filter(function(x){return x.md===RD.pm&&x.t==="C"});
+ if(!prepMulti(R))return;bx.append(el("p","tipb","Più macchine nel DDT: scegli quella che stai preparando."));
+ function seg(lb,L,k,f){if(!L.length)return;var w=el("div","fld");w.append(el("label",0,lb));var g=el("div","seg pill");if(L.length>2)g.style.flexWrap="wrap";
+  L.forEach(function(x,i){var v=f(x,i),on=RD[k]===v||(RD[k]==null&&i===0),b=btn(on?"on":"",typeof x==="string"?x:x.n,function(){RD[k]=v;if(k==="pm"){RD.pb=null;RD.pc=null}readerDlg()});b.setAttribute("aria-pressed",on?"true":"false");g.append(b)});w.append(g);bx.append(w)}
+ if(MD.length>1)seg("Modello",MD,"pm",function(x){return x});
+ seg("Matricola banconote (RBW"+(PX[RD.pm]||"")+"-)",B,"pb",function(x,i){return i});seg("Matricola monete (RCW"+(PX[RD.pm]||"")+"-)",C,"pc",function(x,i){return i})}
 function readerDlg(){openOv(function(bx){var R=RD.found;
  bx.append(el("h2",0,R?"Trovato nel DDT":"Precompila dal DDT"));
  if(R){var ul=el("ul","found");function row(k,v){if(!v)return;var li=el("li");li.append(el("span",0,k),el("b",0,v));ul.append(li)}
-  if(view!=="prep")row("Rivenditore",R.int);row("Cliente",R.cl);row("Sede",R.se);if(view==="inst")row("Monitor",R.mon);
-  R.ser.forEach(function(x){row(x.md+(x.us?" usato":"")+" · "+(x.t==="B"?"banconote":"monete"),"R"+x.t+"W"+PX[x.md]+"-"+x.n)});
+  var pmu=view==="prep"&&prepMulti(R);if(view!=="prep"){row("Rivenditore",R.int);row("Cliente",R.cl);row("Sede",R.se)}if(view==="inst")row("Monitor",R.mon);
+  if(!pmu)R.ser.forEach(function(x){row(x.md+(x.us?" usato":"")+" · "+(x.t==="B"?"banconote":"monete"),"R"+x.t+"W"+PX[x.md]+"-"+x.n)});
   row("DDT",R.ddt?R.ddt+(R.dt?" del "+R.dt:""):"");bx.append(ul);
   var many=view==="inst"&&["CI-5","CI-10","CI-10X"].some(function(m){return R.ser.filter(function(x){return x.md===m&&x.t==="B"}).length>1||R.ser.filter(function(x){return x.md===m&&x.t==="C"}).length>1});
   if(many)bx.append(el("p","tipb","Più dispositivi nello stesso DDT: creo i dispositivi, le matricole le abbini tu toccandole nella finestra di ogni dispositivo, davanti alla macchina."));
+  if(view==="prep")prepPick(R,bx);
   bx.append(el("p","cnt","Controlla con il documento prima di confermare. Tutto resta modificabile a mano."));
   var sg=el("div","seg");sg.append(btn("on","Compila",function(){applyDoc(R);RD={};closeOv();topMsg="Dati del DDT inseriti: controllali.";var nx=view==="inst"?nextDev():0;if(nx){ui.dlg={i:nx};pend="cnt";if(passi())siSet(view,stepOf("cnt"))}render()}),btn("","Rifai",function(){RD.found=null;readerDlg()}));bx.append(sg)}
  else{bx.append(el("p","cnt","Carica il PDF del DDT: leggo cliente, rivenditore, sede, modello, matricole e monitor. Poi confermi tu."));

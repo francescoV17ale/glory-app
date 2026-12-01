@@ -217,3 +217,23 @@ def test_passo_corrente_resta_se_cambiano_i_passi(telefono):
     pg.evaluate("S={tec:'F',n:1,m1:'CI-10X'};save();render();var k=ST.map(function(s){return s.x}).indexOf('Consegna');siSet(view,k);render();S.bo='Sì';save();render();1")
     assert pg.evaluate("ST[curStep()].x") == "Consegna"
     telefono.nessun_errore()
+
+
+def test_preparazione_ddt_e_installazione_dal_cv(telefono):
+    """Preparazione: DDT con più macchine → si sceglie quale; Installazione con lo stesso CV propone le matricole della Preparazione."""
+    pg = telefono.apri("#prep")
+    assert pg.get_by_text("Hai il DDT? Caricalo e precompilo").count() == 1
+    R = '{"ser":[{"t":"B","md":"CI-10X","n":"1001"},{"t":"B","md":"CI-10X","n":"1002"},{"t":"C","md":"CI-10X","n":"2001"},{"t":"C","md":"CI-10X","n":"2002"}]}'
+    pg.evaluate("RD={open:1,found:%s};readerDlg();1" % R)
+    pg.get_by_role("dialog").get_by_role("button", name="1002").click()
+    pg.get_by_role("dialog").get_by_role("button", name="2002").click()
+    pg.get_by_role("button", name="Compila").click()
+    assert pg.evaluate("S.mtB+'/'+S.mtM") == "1002/2002"
+    pg.evaluate("S.cvc='CV-5216';S.pt='Completa';S.mtD='IMP9';save();1")
+    pg.evaluate("new Promise(function(ok){arcPut({id:Date.now(),v:'prep',d:Date.now(),n:'p',s:JSON.parse(JSON.stringify(S)),ph:[],st:'fatto'},ok,ok)})")
+    pg.evaluate("location.hash='#inst';1")
+    pg.wait_for_timeout(300)
+    pg.evaluate("S={cv:'CV-5216',n:1,m1:'CI-10X'};save();render();1")
+    pg.get_by_role("button", name="Prendi matricole e codice impianto").click()
+    assert pg.evaluate("S.a1+'/'+S.c1+'/'+S.mt1") == "1002/2002/IMP9"
+    telefono.nessun_errore()
