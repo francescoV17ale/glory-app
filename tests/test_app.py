@@ -200,6 +200,7 @@ def test_dotazione_chiesta_dopo_scelta_tipo_e_passo_arancione(telefono):
     pg = telefono.apri("#loc")
     pg.evaluate("localStorage.setItem('gla_vista','passi');1")
     pg.reload()
+    pg.wait_for_function("typeof view==='string'&&!!view&&!!V[view]")
     pg.evaluate("S={tec:'F',dt:'2026-12-01',rf:'1',cl:'Bar',se:'Roma',sc:'Pulizia e revisione',md:'CI-5'};save();siSet(view,1);render();1")
     pg.evaluate("goStep(2);1")
     assert "Dotazione mancante" in pg.inner_text(".ovl")
@@ -214,6 +215,7 @@ def test_passo_corrente_resta_se_cambiano_i_passi(telefono):
     pg = telefono.apri("#inst")
     pg.evaluate("localStorage.setItem('gla_vista','passi');1")
     pg.reload()
+    pg.wait_for_function("typeof view==='string'&&!!view&&!!V[view]")
     pg.evaluate("S={tec:'F',n:1,m1:'CI-10X'};save();render();var k=ST.map(function(s){return s.x}).indexOf('Consegna');siSet(view,k);render();S.bo='Sì';save();render();1")
     assert pg.evaluate("ST[curStep()].x") == "Consegna"
     telefono.nessun_errore()
