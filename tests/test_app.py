@@ -176,9 +176,10 @@ def test_mail_cliente_dal_crm_chiede_conferma(telefono):
 def test_ddt_cartaceo_nel_pdf(telefono):
     """Spunta facoltativa: se spuntata compare nel PDF, altrimenti no; non conta nell'avanzamento."""
     pg = telefono.apri("#inst")
-    assert "DDT cartaceo firmato e consegnato al cliente" in pg.inner_text("#app")
+    assert "DDT cartaceo" in pg.inner_text("#app")
     assert "DDT cartaceo" not in pg.evaluate("JSON.stringify(pdfRows(V.inst.blocks(S)))")
-    pg.evaluate("S.ddtc=1;save();render();1")
+    pg.get_by_role("button", name="DDT cartaceo").click()
+    assert pg.evaluate("S.ddtc") == 1
     assert "DDT cartaceo firmato e consegnato al cliente" in pg.evaluate("JSON.stringify(pdfRows(V.inst.blocks(S)))")
     telefono.nessun_errore()
 
