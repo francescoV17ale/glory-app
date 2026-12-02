@@ -247,6 +247,7 @@ body.tyon header{background:color-mix(in srgb,var(--tt) 12%,var(--bg));border-bo
 .stb{display:table;font-style:normal;font-size:12px;font-weight:650;color:#fff;background:var(--sc);border-radius:6px;padding:1px 8px;margin:4px 0 3px}body.tyon .eyeb{color:color-mix(in srgb,var(--tt) 85%,var(--tx))}
 .go1o{background:var(--sf);border:2px solid var(--ac);color:var(--ac)}
 .ddr{display:flex;gap:8px;margin:0 0 12px}.ddr>*{flex:1;margin:0!important;min-height:48px!important;font-size:15px!important}.ddr .on{background:var(--ok);border-color:var(--ok);color:var(--on)}
+.pcb{border:1px solid color-mix(in srgb,var(--wn) 45%,var(--sf));border-left:6px solid var(--wn);background:color-mix(in srgb,var(--wn) 10%,var(--sf));border-radius:12px;padding:12px 14px;margin:0 0 12px;display:flex;flex-direction:column;gap:3px}.pcb b{color:var(--wn)}.pcb span{color:var(--mu);font-size:14px}.pcbr{display:flex;gap:8px;margin-top:8px}.pcbr .reset{margin:0;min-height:44px}
 </style>
 </head>
 
@@ -466,7 +467,7 @@ var NEWS=[["inst","Installazione"],["prep","Preparazione macchine"],["rip","Ripa
 var LS=null;
 try{localStorage.setItem("gla_t","1");localStorage.removeItem("gla_t");LS=localStorage}catch(e){}
 function lsGet(k){try{return LS?LS.getItem(k):null}catch(e){return null}}
-var VER=126,svEl=null;
+var VER=127,svEl=null;
 function svWarn(on){if(!svEl){if(!on)return;svEl=document.createElement("div");svEl.setAttribute("role","alert");svEl.textContent="Salvataggio non riuscito: i dati di questa scheda non sono al sicuro. Salva un backup o genera il PDF adesso.";svEl.style.cssText="position:fixed;left:0;right:0;bottom:0;z-index:50;padding:12px 16px;background:#b3261e;color:#fff;font-weight:600;font-size:15px";document.body.appendChild(svEl)}svEl.hidden=!on}
 function lsSet(k,v){try{if(LS){LS.setItem(k,v);svWarn(0)}}catch(e){svWarn(1)}}
 function tecRm(){return true}
@@ -949,7 +950,7 @@ function phInit(done){var fin=0;function go(){if(!fin){fin=1;done()}}
   rq.onsuccess=function(){IDB=rq.result;var cnt=0;function one(){if(++cnt===2)go()}
    try{var tr=IDB.transaction(["ph","arc"]),c=tr.objectStore("ph").openCursor(),ra=tr.objectStore("arc").getAll();
     c.onsuccess=function(){var k=c.result;if(!k){one();return}if(!PH[k.key]||!PH[k.key].length)PH[k.key]=(k.value||[]).map(phRec).filter(Boolean);k.continue()};c.onerror=one;
-    ra.onsuccess=function(){ARC=(ra.result||[]).filter(function(x){return x&&V[x.v]});arcSort();one()};ra.onerror=one}catch(e){go()}}}catch(e){go()}
+    ra.onsuccess=function(){ARC=(ra.result||[]).filter(function(x){return x&&V[x.v]});arcSort();ARCOK=1;one()};ra.onerror=one}catch(e){go()}}}catch(e){go()}
  setTimeout(go,4000)}
 function arcPut(r,ok,ko){if(!IDB){ko();return}
  try{var t=IDB.transaction("arc","readwrite");t.objectStore("arc").put(r);
@@ -1086,6 +1087,8 @@ function arcPdf(r,m){var v0=view,s0=S,p0=PH[r.v],out=null;view=r.v;S=mig(r.v,JSO
 function arcTxt(r){var s=r.s||{};return (r.n+" "+(V[r.v]?V[r.v].title:"")+" "+Object.keys(s).map(function(k){return typeof s[k]==="string"?s[k]:""}).join(" ")).toLowerCase()}
 /* ---------- esportazione dell'archivio per il programma sul PC ---------- */
 function devId(){var d=lsGet("gla_dev");if(!d){d=Math.random().toString(36).slice(2,8)+Date.now().toString(36).slice(-4);lsSet("gla_dev",d)}return d}
+/* promemoria all'apertura: lavori archiviati non ancora inviati al PC (una volta per apertura dell'app) */
+var PCB=null,PCSEND=0,ARCOK=0;
 function pcNew(){return ARC.filter(function(r){return !r.del&&(!r.xd||r.d>r.xd)})}
 function arcVis(){return ARC.filter(function(r){return !r.del})}
 /* cestino: dopo 30 giorni i lavori eliminati spariscono davvero */
@@ -1104,7 +1107,7 @@ function pcBox(){var N=pcNew(),bx=el("div","pcx"),m=el("div","cnt","");m.setAttr
     m.textContent="Invio su Google Drive non riuscito. ";m.append(btn("reset tight","Salva il file",function(){go(L,1,1)}))});return}
   saveFile(bl,f.fn,ok,function(){m.textContent="Salvataggio non riuscito."})}
  var sg=el("div","seg");sg.append(btn(N.length?"on":"","Invia al PC · "+N.length+(N.length===1?" nuovo":" nuovi"),function(){go(pcNew(),1)}),btn("","Tutto ("+arcVis().length+")",function(){go(ARC.slice(),1)}));
- bx.append(sg,m);
+ bx.append(sg,m);if(PCSEND){PCSEND=0;if(N.length)go(pcNew(),1)}
  if(GD.ok&&!gd)bx.append(el("div","cnt","Per inviare direttamente nella cartella condivisa collega Google Drive dall'ingranaggio ⚙ in home."));
  bx._go=function(w){go(w==="all"?arcVis():pcNew(),1)};return bx}
 function arcView(){if(GBK&&GBK.sil&&!GBK.ok&&GBK.st==="send"){GBK=null;gLogin("send");return}
@@ -1309,6 +1312,9 @@ function home(){
  var gdh=GD.ok&&lsGet("gla_gd")==="1";
  if(topMsg){STK={t:topMsg,u:Date.now()+20000};topMsg=""}if(STK&&STK.u>Date.now()){var tmg=el("div","box nb",STK.t);tmg.setAttribute("role","status");app.append(tmg)}else STK=null;
  if(ui.bzAsk){var bq=ui.bzAsk;app.append(confirmBox((bq.o.cv||"Il contratto")+" "+bq.d+". Metterlo in arrivo lo stesso?","Metti in arrivo",function(){ui.bzAsk=null;bq.o._ok=1;CRMBZ=bq.o;crmBozza()},function(){ui.bzAsk=null;CRMBZ=null;home()}))}
+ if(PCB===null&&ARCOK)PCB=pcNew().length>0;if(PCB&&pcNew().length){var pn=pcNew().length,pb=el("div","pcb");pb.setAttribute("role","status");
+  pb.append(el("b",0,"📤 "+pn+(pn===1?" lavoro da inviare al PC":" lavori da inviare al PC")),el("span",0,"I colleghi e il PC non li vedono finché non li invii."));
+  var pr=el("div","pcbr");pr.append(btn("reset ac tight","Invia ora",function(){PCB=false;PCSEND=1;location.hash="#arc"}),btn("reset tight","Dopo",function(){PCB=false;home()}));pb.append(pr);app.append(pb)}
  if(gdh&&sqList().length&&!lsGet("gla_me"))app.append(sqBox(home));
  else if(!String(lsGet("gla_tec")||"").trim()){var nb=el("div","box nb"),ni=document.createElement("input");ni.type="text";ni.placeholder="Nome e cognome";ni.setAttribute("aria-label","Il tuo nome");
   nb.append(el("b",0,"Chi sei? Scrivi il tuo nome"),el("p","cnt","Compare come tecnico nei rapportini e su chi registra le macchine in arrivo. Lo cambi dall'ingranaggio."),ni,btn("reset ac tight","Salva",function(){var v=ni.value.trim();if(!v){ni.focus();return}lsSet("gla_tec",v);lsSet("gla_tecrm","1");home()}));app.append(nb)}

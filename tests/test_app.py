@@ -240,3 +240,16 @@ def test_preparazione_ddt_e_installazione_dal_cv(telefono):
     pg.get_by_role("button", name="Prendi matricole e codice impianto").click()
     assert pg.evaluate("S.a1+'/'+S.c1+'/'+S.mt1") == "1002/2002/IMP9"
     telefono.nessun_errore()
+
+
+def test_promemoria_lavori_da_inviare_alla_riapertura(telefono):
+    """Riaprendo l'app con lavori archiviati non inviati compare il promemoria in home; «Dopo» lo chiude."""
+    pg = telefono.apri("")
+    pg.evaluate("new Promise(function(ok){arcPut({id:Date.now(),v:'loc',d:Date.now(),n:'Prova',s:{tec:'F'},ph:[],st:'fatto'},ok,ok)})")
+    pg.reload()
+    pg.wait_for_load_state("networkidle")
+    pg.wait_for_timeout(500)
+    assert "1 lavoro da inviare al PC" in pg.inner_text("#app")
+    pg.get_by_role("button", name="Dopo").click()
+    assert "da inviare al PC" not in pg.locator(".pcb").all_inner_texts().__str__()
+    telefono.nessun_errore()
