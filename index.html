@@ -400,7 +400,7 @@ rip:{title:"Riparazioni in laboratorio",blocks:function(s){
  b.push(NT(),H("Manodopera"),{t:"sel",id:"ore",x:"Manodopera (ore)",o:["1","2","3","4","5","6"]},{t:"n"});
  return b}},
 loc:{title:"Interventi in loco",blocks:function(s){
- var U=locUnits(s),i,fl=C("fl","Contratto full: aggiornamenti inclusi");fl.memo=1;
+ var U=locUnits(s),i,fl={t:"sel",id:"liv",x:"Contratto del cliente",o:LIVELLI.map(function(l){return l[1]}),opt:1};if(!s.liv&&s.fl)s.liv="Full 1";
  var b=[{t:"dot"},TEC(),{t:"col"},DT(),{t:"tmr"},T("rf","Riferimento intervento","Codice chiamata o ticket"),RVC()].concat(s.rv?[T("rvn","Rivenditore","Nome rivenditore")]:[],[T("cl","Cliente","Nome cliente"),T("se","Sede","Sede"),fl,
   H("Dispositivo"),G("sc","Intervento su",["Modulo banconote","Modulo monete","Entrambi i moduli","Pulizia e revisione","Dispositivo / altro"]),G("md","Modello dispositivo",["CI-5","CI-10","CI-10X"]),T("mt","Codice impianto","Facoltativo")]);
  if(s.sc==="Dispositivo / altro"){var si=0;b.forEach(function(x,k){if(x.id==="sc")si=k});b.splice(si+1,0,T("sp","Specifica","Es. monitor, stampante, PC"))}
@@ -467,7 +467,7 @@ var NEWS=[["inst","Installazione"],["prep","Preparazione macchine"],["rip","Ripa
 var LS=null;
 try{localStorage.setItem("gla_t","1");localStorage.removeItem("gla_t");LS=localStorage}catch(e){}
 function lsGet(k){try{return LS?LS.getItem(k):null}catch(e){return null}}
-var VER=127,svEl=null;
+var VER=128,svEl=null;
 function svWarn(on){if(!svEl){if(!on)return;svEl=document.createElement("div");svEl.setAttribute("role","alert");svEl.textContent="Salvataggio non riuscito: i dati di questa scheda non sono al sicuro. Salva un backup o genera il PDF adesso.";svEl.style.cssText="position:fixed;left:0;right:0;bottom:0;z-index:50;padding:12px 16px;background:#b3261e;color:#fff;font-weight:600;font-size:15px";document.body.appendChild(svEl)}svEl.hidden=!on}
 function lsSet(k,v){try{if(LS){LS.setItem(k,v);svWarn(0)}}catch(e){svWarn(1)}}
 function tecRm(){return true}
@@ -671,7 +671,8 @@ function locUnits(s){var P=PX[s.md]||"",o=[];
  else if(s.sc==="Entrambi i moduli"||s.sc==="Pulizia e revisione"){mod("r1_","B");mod("r2_","C")}
  else if(s.sc==="Dispositivo / altro")o.push({p:"d_",t:"",m:0,l:String(s.sp||"").trim()||"Dispositivo",n:"",sig:"",full:""});
  return o}
-function locUpd(s){var U=locUnits(s),all=!!s.fl||!s.sc;return {B:all||U.some(function(u){return u.t==="B"}),C:all||U.some(function(u){return u.t==="C"})}}
+function locFull(s){return livFull(s.liv)||(!s.liv&&!!s.fl)}
+function locUpd(s){var U=locUnits(s),all=locFull(s)||!s.sc;return {B:all||U.some(function(u){return u.t==="B"}),C:all||U.some(function(u){return u.t==="C"})}}
 function locPre(s){return s.ct1==="Problema"||s.ct2==="Problema"}
 function locPreText(s){var pr=[],o=[];if(s.ct1==="Problema")pr.push("alimentazione e cavi");if(s.ct2==="Problema")pr.push("collegamento di rete");
  o.push("Verifiche sul posto: riscontrato problema su "+pr.join(" e ")+".");
@@ -779,7 +780,7 @@ function check(bl){var bad=[],warn=[],s=S,i,n,sec="",sub="";
    want(q+"pb","Problematica riscontrata ("+u.l.toLowerCase()+")");want(q+"pr","Interventi eseguiti ("+u.l.toLowerCase()+")")});
  var LU=locUnits(s);if(!stp&&LU.length){if(!s.cfe)bad.push("Esito del collaudo finale (Tutto OK o Problematica rilevata)");
    else if(s.cfe==="Problematica rilevata"){if(LU.filter(function(u){return u.m}).length>1&&!s.cfq)bad.push("Su quale modulo è la problematica del collaudo");if(!s.cfx)bad.push("Problematica del collaudo: risolta o non risolta")}}
-  if(s.fl&&!stp){if(!s.rev&&s.sc!=="Pulizia e revisione")warn.push("Contratto full: pulizia e revisione del dispositivo non eseguita");if(!s.ufc&&!s.ubc&&!s.ubb&&!s.umc)warn.push("Contratto full: nessun aggiornamento eseguito (firmware CPU, BV, FCC)")}
+  if(locFull(s)&&!stp){if(!s.rev&&s.sc!=="Pulizia e revisione")warn.push("Contratto "+(s.liv||"full")+": pulizia e revisione del dispositivo non eseguita");if(!s.ufc&&!s.ubc&&!s.ubb&&!s.umc)warn.push("Contratto "+(s.liv||"full")+": nessun aggiornamento eseguito (firmware CPU, BV, FCC)")}
   want("ore","Ore di manodopera")}
  else if(view==="rip"){if(!has("rma")&&!has("cv")){bad.push("Codice RMA (oppure il CV)");MK["Codice RMA (oppure il CV)"]="rma"}n=+s.rn||1;
   var AS=ripAs(s);
@@ -1422,7 +1423,7 @@ function render(){
    else bb.append(btn("","Riprendi",function(){S.tmA=Date.now();delete S.tmF;go()}),btn("","Azzera",function(){delete S.tmS;delete S.tmA;delete S.tmF;go()}));
    tb.dataset.id="tmr";app.append(tb);if(st==="run"&&!tmIv)tmIv=setInterval(tmTick,15000)}
   else if(x.t==="sel"){var fs=el("div","fld"),se=document.createElement("select"),o0=el("option","","Seleziona");fs.append(el("label",0,x.x));o0.value="";se.append(o0);se.setAttribute("aria-label",x.x);
-   x.o.forEach(function(v){var op=el("option","",v+(v==="1"?" ora":" ore"));op.value=v;if(S[x.id]===v)op.selected=true;se.append(op)});
+   x.o.forEach(function(v){var op=el("option","",x.id==="ore"?v+(v==="1"?" ora":" ore"):v);op.value=v;if(S[x.id]===v)op.selected=true;se.append(op)});
    se.onchange=function(){S[x.id]=se.value||0;save();render()};fs.dataset.id=x.id;fs.append(se);app.append(fs)}
   else if(x.t==="col")colBox();
   else if(x.t==="dot"){dotBox();dapBox()}
@@ -1513,7 +1514,7 @@ function clearPassi(){var r=document.getElementById("rail"),d=document.getElemen
 function passiFrame(){clearPassi();if(!passi())return;document.body.classList.add("passi","pv");hdr.append(railBuild());document.body.append(dockBuild())}
 
 /* ---------- salti verso il dato mancante ---------- */
-var KT=[[/Almeno un dispositivo/,"cnt"],[/Sistema del gestionale/,"sng"],[/Numero di postazioni/,"nsv"],[/Surplus/,"sur"],[/Verifiche sul posto: alimentazione/,"ct1"],[/Esito delle verifiche/,"pes"],[/Esito dei controlli preliminari/,"pes"],[/collaudo finale/,"cfe"],[/Su quale modulo/,"cfq"],[/risolta o non risolta/,"cfx"],[/Contratto full: pulizia/,"rev"],[/nessun aggiornamento/,"ufc"],[/Riferimento CV o RMA/,"rf"],[/Matricola duplicata/,"mtM"]];
+var KT=[[/Almeno un dispositivo/,"cnt"],[/Sistema del gestionale/,"sng"],[/Numero di postazioni/,"nsv"],[/Surplus/,"sur"],[/Verifiche sul posto: alimentazione/,"ct1"],[/Esito delle verifiche/,"pes"],[/Esito dei controlli preliminari/,"pes"],[/collaudo finale/,"cfe"],[/Su quale modulo/,"cfq"],[/risolta o non risolta/,"cfx"],[/Contratto .*: pulizia/,"rev"],[/nessun aggiornamento/,"ufc"],[/Riferimento CV o RMA/,"rf"],[/Matricola duplicata/,"mtM"]];
 function keyOf(t){var m,i;if(MK[t])return MK[t];if((m=/Esito del modulo (\d)/.exec(t)))return "r"+m[1]+"_es";if(/Pulizia: problema rilevato/.test(t))return (/banconote/.test(t)?"r1_":"r2_")+"pp";
  for(i=0;i<KT.length;i++)if(KT[i][0].test(t))return KT[i][1];return ""}
 function stepOf(k){var m=/^(x_)?(m|a|c|mt)(\d+)$/.exec(k),i;if((view==="inst"||view==="rit")&&m)k=(m[1]||"")+"cnt";

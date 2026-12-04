@@ -253,3 +253,17 @@ def test_promemoria_lavori_da_inviare_alla_riapertura(telefono):
     pg.get_by_role("button", name="Dopo").click()
     assert "da inviare al PC" not in pg.locator(".pcb").all_inner_texts().__str__()
     telefono.nessun_errore()
+
+
+def test_in_loco_livello_contratto(telefono):
+    """In loco: il livello del contratto sostituisce la spunta «Contratto full»; va nel PDF, non nelle note; Full = tutti gli aggiornamenti."""
+    pg = telefono.apri("#loc")
+    pg.evaluate("S={tec:'F',cl:'Bar',sc:'Modulo monete',md:'CI-10X'};save();render();1")
+    assert pg.evaluate("locUpd(S).B") is False
+    pg.evaluate("S.liv='Full Plus';save();render();1")
+    assert pg.evaluate("locUpd(S).B") is True
+    assert "Full Plus" in pg.evaluate("JSON.stringify(pdfRows(V.loc.blocks(S)))")
+    assert "Full Plus" not in pg.evaluate("noteText()")
+    pg.evaluate("S={tec:'F',cl:'Bar',sc:'Modulo monete',md:'CI-10X',fl:1};save();render();1")
+    assert pg.evaluate("S.liv") == "Full 1"
+    telefono.nessun_errore()

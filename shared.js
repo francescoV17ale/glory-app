@@ -53,3 +53,7 @@ function prepFull(s){s=s||{};if(!s.m)return false;var pt=s.pt==="Downgrade FCC"?
 function prepInst(s,info){s=s||{};info=info||{};var o={n:1,m1:s.m},v=function(k){return String(s[k]||"").trim()};
  if(v("cvc"))o.cv=v("cvc");if(v("mtB"))o.a1=v("mtB");if(v("mtM"))o.c1=v("mtM");if(v("mtD"))o.mt1=v("mtD");if(s.mon)o.mon=s.mon;if(s.adx)o.adx=1;if(s.mtx)o.mtx=1;
  o._dap={d:+info.d||0,a:String(info.a||s.tec||"").trim(),u:info.u||"",chv:s.chv?1:0};return o}
+
+/* livelli di contratto d'assistenza (listino 2026): stessi nomi in rapportini e preventivi */
+var LIVELLI=[["nessuno","Nessun contratto"],["licenza","Licenza software base"],["base","Base"],["full1","Full 1"],["full2","Full 2"],["plus","Full Plus"],["plus2","Full Plus 2"]];
+function livFull(t){return /^Full/.test(String(t||""))}
