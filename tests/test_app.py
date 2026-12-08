@@ -269,44 +269,28 @@ def test_in_loco_livello_contratto(telefono):
     telefono.nessun_errore()
 
 
-CERR_FINTO = {"v": 2, "P": ["Banconota incastrata", "Togli la banconota", "Sensore sporco", "Pulisci il sensore", "CPU guasta", "Sostituisci la CPU"],
-              "m": {"CI-10XB": {"u": "RBW-200", "pk": {"T": ["Trasporto/sensore", "corpo estraneo, sensore sporco"]}, "df": "Reset",
-                                "proc": [[[["11", "11"]], "Reset in corso"]],
-                                "r": [["0103", [["0103", "0103"]], "Mancata alimentazione dal feed", "[T]"], ["023x", [["023x", "023x"]], "Sensore oscurato", "[T], RAS 1031-1033"]],
-                                "man": {"0103": {"c": [[0, 1, []], [2, 3, ["6400"]]], "g": [[4, 5, []]], "r": "Reset"}},
-                                "rn": [["6400", "6400", "Lettura uscita sensori"]]},
-                    "CI-10XM": {"u": "RCW-200", "pk": {}, "df": "Reset", "proc": [], "r": [["0101", [["0101", "0101"]], "Motore feed", ""]], "man": {}, "rn": []}}}
 
-
-def test_cerror_suggerimenti_sotto_codice_errore(telefono):
-    """C-Error: dati da Drive (qui finti); sotto il codice errore significato, fase, cosa fare in ordine, RAS; nel rapportino codice + significato."""
-    import json
+def test_cerror_tasto_apri_in_cerror(telefono):
+    """C-Error: con «Ho C-Error sul telefono» sotto «Codice errore» c'è «Apri in C-Error» con modello, modulo e codice; nel rapportino solo il codice."""
     pg = telefono.apri("#loc")
-    pg.evaluate("lsSet('gla_cerr',%s);CERR=null;1" % json.dumps(json.dumps(CERR_FINTO)))
     pg.evaluate("S={tec:'F',cl:'Bar',sc:'Modulo banconote',md:'CI-10X'};save();render();1")
+    assert pg.locator(".cerr").count() == 0
+    pg.evaluate("cerrOn=function(){return true};render();1")
     inp = pg.locator("input[aria-label='Codice errore']").first
+    assert pg.locator(".cerr button").first.is_disabled()
     inp.fill("0103-110")
-    box = pg.locator(".cerr").first
-    assert "Mancata alimentazione dal feed" in box.inner_text()
-    assert "reset in corso" in box.inner_text()
-    box.locator(".cbt").click()
-    t = pg.locator(".cerr").first.inner_text()
-    assert "Banconota incastrata" in t and "se non basta" in t.lower() and "RAS 6400 · Lettura uscita sensori" in t
-    inp.fill("0101")
-    assert "esiste nel modulo monete" in pg.locator(".cerr").first.inner_text()
+    assert not pg.locator(".cerr button").first.is_disabled()
+    assert pg.evaluate("cerrUrl('CI-10X','B','0103-110')") == "intent://codice?m=CI-10X&k=B&c=0103-110#Intent;scheme=cerror;package=it.glory.cerror;end"
     pg.evaluate("S.r1_er='0103';save();1")
-    assert "Codice errore: 0103 · Mancata alimentazione dal feed." in pg.evaluate("noteText()")
+    assert "Codice errore: 0103." in pg.evaluate("noteText()")
     telefono.nessun_errore()
 
 
 def test_cerror_preparazione_problema_collaudo(telefono):
-    """Preparazione: «Problema durante il collaudo: Sì» → modulo + codice errore con i suggerimenti."""
-    import json
+    """Preparazione: «Problema durante il collaudo: Sì» → modulo + codice errore (con il tasto C-Error se attivo)."""
     pg = telefono.apri("#prep")
-    pg.evaluate("lsSet('gla_cerr',%s);CERR=null;1" % json.dumps(json.dumps(CERR_FINTO)))
-    pg.evaluate("S={tec:'F',m:'CI-10X',pt:'Completa',pcp:'Sì',pcm:'Banconote'};save();render();1")
-    pg.locator("input[aria-label='Codice errore']").first.fill("0103")
-    assert "Mancata alimentazione dal feed" in pg.locator(".cerr").first.inner_text()
-    pg.evaluate("S.pc_er='0103';save();1")
-    assert "0103 · Mancata alimentazione dal feed" in pg.evaluate("JSON.stringify(pdfRows(V.prep.blocks(S)))")
+    pg.evaluate("cerrOn=function(){return true};S={tec:'F',m:'CI-10X',pt:'Completa',pcp:'Sì',pcm:'Monete'};save();render();1")
+    pg.locator("input[aria-label='Codice errore']").first.fill("8101")
+    assert not pg.locator(".cerr button").first.is_disabled()
+    assert pg.evaluate("cerrCtx(S,'pc_').k") == "M"
     telefono.nessun_errore()

@@ -115,9 +115,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 .hlp{border:1px solid var(--ac);border-left-width:4px;background:var(--sf);border-radius:10px;padding:10px 12px;margin:-2px 0 10px;font-size:14px}
 .hlp b{display:block;margin-bottom:4px;color:var(--ac)}
 .hlp ul{margin:0;padding-left:20px}.hlp li{margin:3px 0}
-.cerr{border:1px solid color-mix(in srgb,var(--ac) 35%,var(--sf));background:color-mix(in srgb,var(--ac) 6%,var(--sf));border-radius:10px;padding:9px 11px;margin:6px 0 2px;font-size:14px}
-.cerr .chd{display:flex;gap:8px;align-items:baseline}.cerr .chd b{color:var(--ac);white-space:nowrap}.cerr .cmu{color:var(--mu);font-size:12.5px;margin-top:3px}.cerr .cst{font-weight:700;font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--mu);margin:9px 0 3px}
-.cerr .cbt{all:unset;cursor:pointer;color:var(--ac);font-weight:600;margin-top:7px;display:inline-block;min-height:32px;line-height:32px}.cerr ol,.cerr ul{margin:2px 0;padding-left:20px}.cerr li{margin:4px 0}.cerr .cfx{margin-top:6px}
+.cerr{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:6px 0 2px}.cerr .cmu{color:var(--mu);font-size:12.5px}
 .drow{display:flex;gap:10px;align-items:center;width:100%;text-align:left;background:var(--sf);border:1px solid var(--ln);border-radius:10px;padding:10px 12px;margin:0 0 8px;min-height:52px;font:inherit;color:var(--tx)}
 .drow b{flex:none;font-size:14px;white-space:nowrap}.drow span{flex:1;min-width:0;font-size:13px;color:var(--mu);overflow-wrap:anywhere}.drow i{font-style:normal}.drow i.imp{display:block;margin-top:2px}.drow i.miss{color:var(--dg)}.drow em{flex:none;font-style:normal;color:var(--ac)}
 .ovl{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:16px}
@@ -297,56 +295,22 @@ function dIt(iso){var m=/^(\d{4})-(\d\d)-(\d\d)$/.exec(iso||"");return m?m[3]+"/
 var HELP={"rf": {"t": "Dove trovarlo · Codice chiamata o ticket", "l": ["Lo trovi nella chiamata aperta sul CRM."]}, "5": {"t": "Indirizzo IP", "l": ["Evita indirizzi nel range DHCP del router: potrebbero essere assegnati in seguito a un altro dispositivo.", "Prima di assegnarlo fai un ping: se qualcuno risponde, l'IP è già usato.", "Imposta l'IP prima di collegare la macchina alla rete del cliente."]}, "6": {"t": "Collegamento alla rete", "l": ["Fai un ping dal PC del gestionale verso l'IP della macchina.", "Se il ping non risponde: IP e subnet devono essere della stessa rete del gestionale, e l'IP non deve essere in conflitto con un altro dispositivo.", "Se il ping risponde ma il gestionale non comunica, su un'installazione nuova il problema è quasi sempre nel gestionale o nel firewall del PC.", "Più raro: memoria event dell'FCC satura. L'FCC tiene in memoria al massimo 5 collegamenti; oltre non ne accetta altri e le porte restano occupate."]}, "ct2": {"t": "Collegamento di rete", "l": ["Fai un ping dal PC del gestionale verso l'IP della macchina.", "Se il ping non risponde: IP e subnet devono essere della stessa rete del gestionale, e l'IP non deve essere in conflitto con un altro dispositivo.", "Se il ping risponde ma il gestionale non comunica, controlla gli event: l'FCC tiene in memoria al massimo 5 collegamenti e, se sono saturi, non ne accetta altri. Libera la memoria event e riprova.", "Se gli event sono a posto, il problema è nel gestionale o nel firewall del PC."]}, "7": {"t": "Interconnessione con il gestionale", "l": ["Se hai cambiato l'IP della macchina, aggiornalo anche nel gestionale.", "Nel gestionale controlla IP e porta impostati per la cassa automatica.", "Firewall o antivirus del PC del gestionale possono bloccare la comunicazione.", "Se tutto è impostato bene e ancora non comunica, controlla che la memoria event dell'FCC non sia satura (massimo 5 collegamenti)."]}, "4": {"t": "Accensione", "l": ["Uno sportello aperto o una valigetta non inserita bene possono bloccare l'avvio con un errore."]}, "ct1": {"t": "Alimentazione e cavi", "l": ["Collega direttamente alla presa a muro per escludere multipresa e UPS.", "Se c'è un UPS, verifica che non sia scarico o in allarme."]}, "8": {"t": "Deposito e prelievo", "l": ["Banconote: le cause principali di inceppamento, in inserimento o in erogazione, sono corpi estranei nel percorso e cinghie di trasporto logore. Controlla anche i sensori.", "Monete: verifica i sensori e cerca corpi estranei sul sensore di lega o nell'unità di trasporto.", "Se il prelievo non eroga e non c'è inceppamento, controlla che nei ricicli ci sia contante sufficiente."]}, "cnt": {"t": "Prova con il contante", "l": ["Banconote: controlla l'usura delle cinghie di trasporto (sulle macchine usate è la causa più frequente) e cerca corpi estranei nel percorso.", "Monete: verifica i sensori e cerca corpi estranei sul sensore di lega o nell'unità di trasporto.", "Se il prelievo non eroga e non c'è inceppamento, controlla che nei ricicli ci sia contante sufficiente."]}, "cfb": {"t": "Test con banconote", "l": ["Se la banconota si inceppa in inserimento o in erogazione: cerca corpi estranei nel percorso e controlla l'usura delle cinghie di trasporto.", "Banconote piegate o rovinate vengono rifiutate anche da una macchina sana."]}, "cfm": {"t": "Test con monete", "l": ["Se le monete vengono rifiutate o si bloccano: verifica i sensori e cerca corpi estranei sul sensore di lega o nell'unità di trasporto.", "Monete estere, deformate o sporche vengono rifiutate anche da una macchina sana."]}, "10": {"t": "Sensori e sportelli", "l": ["Con uno sportello aperto la macchina deve segnalarlo: se non lo fa, il sensore è sporco o scollegato."]}, "ss": {"t": "Sensori e sportelli", "l": ["Con uno sportello aperto la macchina deve segnalarlo: se non lo fa, il sensore è sporco o scollegato."]}, "s8": {"t": "Dip switch 8", "l": ["Sposta i dip switch solo a macchina spenta: la nuova posizione viene letta all'accensione.", "Se dopo il riavvio non cambia nulla, ricontrolla la posizione: è facile spostare quello accanto."]}, "ds8": {"t": "Dip switch 8", "l": ["Sposta i dip switch solo a macchina spenta: la nuova posizione viene letta all'accensione.", "Se dopo il riavvio non cambia nulla, ricontrolla la posizione: è facile spostare quello accanto."]}, "ds4": {"t": "Dip switch 4", "l": ["Sposta i dip switch solo a macchina spenta: la nuova posizione viene letta all'accensione.", "Se dopo il riavvio non cambia nulla, ricontrolla la posizione: è facile spostare quello accanto."]}, "sd": {"t": "Diverter", "l": ["Dopo il settaggio fai una prova di deposito e guarda dove finisce il contante: se va nel posto sbagliato, il diverter è bloccato o settato male."]}, "dvB": {"t": "Diverter", "l": ["Dopo il settaggio fai una prova di deposito e guarda dove finisce il contante: se va nel posto sbagliato, il diverter è bloccato o settato male."]}, "b0": {"t": "Licenza SNG Cloud", "l": ["Controlla cliente e CV, e che le postazioni della licenza coprano server e client indicati sopra.", "Se è errata, falla correggere prima di installare: dopo è più complicato."]}, "bsrv": {"t": "Postazione server SNG", "l": ["Il server deve stare nella stessa rete della macchina.", "Se il servizio SNG non parte, controlla che l'antivirus non lo blocchi."]}, "bcli": {"t": "Postazione client SNG", "l": ["Imposta l'indirizzo del server SNG e verifica con un ping che il client lo raggiunga."]}, "bc": {"t": "Configurazione SNG", "l": ["Dopo aver inserito IP della macchina e licenza, verifica che SNG veda la cassa e i livelli prima di consegnare."]}, "g11": {"t": "App SNG Cloud", "l": ["Accedi con account e credenziali del cliente, non con le tue."]}, "g13": {"t": "Cash Tools", "l": ["Se non si collega alla macchina, controlla antivirus e firewall del PC."]}, "cabb": {"t": "Cablaggio", "l": ["Se il modulo non viene riconosciuto, prova un'altra porta o un altro cavo USB."]}, "cabm": {"t": "Cablaggio", "l": ["Se il modulo non viene riconosciuto, prova un'altra porta o un altro cavo USB."]}, "dg": {"t": "Downgrade FCC", "l": ["Non spegnere e non scollegare nulla durante il downgrade.", "Se non va a buon fine, riavvia e ripeti dall'inizio."]}, "bk": {"t": "Backup di configurazione", "l": ["Usa il backup del modello e del tipo di installazione giusti: uno sbagliato carica parametri errati."]}, "er": {"t": "Codice errore", "l": ["Cercalo nella documentazione Glory per capire la causa.", "Se dopo un reset il codice cambia, annota anche il nuovo."]}, "sur": {"t": "Dove si imposta · Surplus (fondo cassa)", "l": ["Si imposta dalla web app, nella sezione Watermark."]}, "f1": {"t": "Cosa illustrare · Formazione al cliente", "l": ["Procedura di estrazione della valigetta.", "Svuotamento dell'overflow monete.", "Come liberare un inceppamento semplice di banconote o monete.", "Dove trovare l'adesivo con il codice di assistenza e i contatti per le chiamate."]}};
 function helpKey(id){var m;if(m=/^bsv\d+$/.exec(id))return "bsrv";if(/^bcl\d+$/.test(id))return "bcli";if(/^dg\d*$/.test(id))return "dg";if(/^bk\d*$/.test(id))return "bk";if(/^tst\d*$/.test(id))return "tst";if(id==="rf"&&view!=="loc")return "";return id.replace(/^d\d+_/,"").replace(/^r\d_/,"")}
 function helpOf(id){return HELP[helpKey(id)]||null}
-/* ---------- C-Error dentro Glory: suggerimenti sotto «Codice errore» ----------
-   I dati (_cerror.json) stanno solo su Google Drive, nella cartella dell'Archivio: non sono nel codice pubblico.
-   Si scaricano quando l'app è collegata a Drive e restano sul telefono per l'uso offline. */
-var CERR=null,CERRSY=0;
-function cerrGet(){if(CERR)return CERR;try{CERR=JSON.parse(lsGet("gla_cerr")||"null")}catch(e){CERR=null}return CERR}
-function cerrSync(){if(CERRSY||lsGet("gla_gd")!=="1"||!gTokC()||!navigator.onLine)return;if(Date.now()-(+lsGet("gla_cerrt")||0)<6e5&&cerrGet())return;CERRSY=1;
- gIn(GD.fid).then(function(L){var f=L.filter(function(x){return x.name==="_cerror.json"})[0];lsSet("gla_cerrt",String(Date.now()));if(!f||(f.modifiedTime===lsGet("gla_cerrm")&&cerrGet()))return;
-  return gFetch("https://www.googleapis.com/drive/v3/files/"+f.id+"?alt=media&supportsAllDrives=true").then(function(r){return r.text()}).then(function(t){var o=JSON.parse(t);if(!o||!o.m)return;CERR=o;lsSet("gla_cerr",t);lsSet("gla_cerrm",f.modifiedTime);if(document.querySelector(".cerr"))render()})})
- .catch(function(){}).then(function(){CERRSY=0})}
+/* ---------- C-Error: tasto «Apri in C-Error» sotto «Codice errore» ----------
+   I dati restano solo nell'app C-Error (Android) di chi l'ha installata: Glory le passa modello, modulo e codice.
+   Il tasto compare solo con «Ho C-Error sul telefono» acceso nell'ingranaggio. */
+try{["gla_cerr","gla_cerrm","gla_cerrt"].forEach(function(k){localStorage.removeItem(k)})}catch(e){}
+function cerrOn(){return lsGet("gla_cerrapp")==="1"&&/Android/i.test(navigator.userAgent||"")}
 /* modello e modulo del campo: Riparazione (r1_/r2_ con tipo), In loco (r1_ banconote, r2_ monete), Preparazione (pc_) */
 function cerrCtx(s,p){if(p==="pc_")return{md:s.m,k:s.pcm==="Banconote"?"B":s.pcm==="Monete"?"M":(s.m==="CI-5"&&s.pt==="Downgrade CI-5"?"M":"")};
  var tp=s[p+"tp"];if(tp)return{md:s[p+"md"]||s.r1_md,k:tp==="Banconote"?"B":tp==="Monete"?"M":""};
  if(p==="r2_"&&s.r1_tp)return{md:s.r2_md||s.r1_md,k:s.r1_tp==="Banconote"?"M":"B"};
  return{md:s.md,k:p==="r1_"?"B":p==="r2_"?"M":""}}
-function cerrHit(c,P){var a="",l="",r="",i,w;for(i=0;i<4;i++){w=P[0][i]==="x"||P[1][i]==="x";a+=w?"0":c[i];l+=w?"0":P[0][i];r+=w?"0":P[1][i]}var v=parseInt(a,16);return v>=parseInt(l,16)&&v<=parseInt(r,16)}
-function cerrSpec(P){return parseInt(P[1].replace(/x/g,"0"),16)-parseInt(P[0].replace(/x/g,"0"),16)+4096*(P[0].split("x").length-1)}
-/* codice scritto dal tecnico → {d: dettaglio 4 caratteri, pp: fase} */
-function cerrCod(v){var t=String(v||"").toUpperCase().replace(/\s+/g,"").replace(/^E(RR)?[-:.]?/,""),m=/^([0-9A-F]{4})(?:-?([0-9A-F]{2,3}))?$/.exec(t);return m?{d:m[1],pp:m[2]?m[2].slice(0,2):""}:null}
-function cerrFind(md,k,v){var D=cerrGet(),M=D&&D.m[md+k],c=cerrCod(v);if(!M||!c)return null;var best=null;
- M.r.forEach(function(r){r[1].forEach(function(P){if(/^[0-9A-Fx]{4}$/.test(P[0])&&/^[0-9A-Fx]{4}$/.test(P[1])&&cerrHit(c.d,P)){var sp=cerrSpec(P);if(!best||sp<best.s)best={s:sp,r:r}}})});
- var man=M.man[c.d]||null;if(!man){var bx=9;Object.keys(M.man).forEach(function(kk){if(kk.indexOf("x")>=0&&kk.length===4&&cerrHit(c.d,[kk,kk])){var n=kk.split("x").length;if(n<bx){bx=n;man=M.man[kk]}}})}
- var ph=null;if(c.pp)M.proc.forEach(function(f){f[0].forEach(function(P){if(!ph&&P[0].length===2&&c.pp>=P[0]&&c.pp<=P[1])ph=f[1]})});
- return {M:M,c:c,r:best&&best.r,man:man,ph:ph}}
-/* testo breve per il rapportino: « · significato» */
-function cerrSig(s,p){var x=cerrCtx(s,p),f=x.md&&x.k?cerrFind(x.md,x.k,s[p+"er"]):null;return f&&f.r?" · "+f.r[2].replace(/\s*\(.*?\)\s*/g," ").replace(/\s+/g," ").trim().replace(/[.;:]$/,""):""}
-function cerrRas(M,code){var n="";M.rn.forEach(function(x){if(!n&&x[0]===code)n=x[2]});if(n)return n;var a=code.split(/[-\/]/)[0];if(/^[0-9A-F]{4}$/.test(a))M.rn.forEach(function(x){if(!n&&x[0].length===4&&x[1].length===4&&parseInt(a,16)>=parseInt(x[0],16)&&parseInt(a,16)<=parseInt(x[1],16))n=x[2]});return n}
-function cerrBox(id,inp){var bx=el("div","cerr"),p=id.replace(/er$/,""),op=0;bx.setAttribute("aria-live","polite");
- function draw(){bx.textContent="";var v=String(inp.value||"").trim();if(!v){bx.hidden=true;return}bx.hidden=false;
-  var D=cerrGet(),x=cerrCtx(S,p);
-  if(!D){bx.append(el("div","cmu",lsGet("gla_gd")==="1"?"Suggerimenti C-Error non ancora scaricati: si scaricano alla prossima sincronizzazione con Google Drive.":"Per i suggerimenti C-Error collega Google Drive dal menù."));return}
-  if(!x.md||!x.k){bx.append(el("div","cmu","Scegli modello e modulo per vedere il significato del codice."));return}
-  var f=cerrFind(x.md,x.k,v),nome=x.md+" "+(x.k==="B"?"banconote":"monete");
-  if(!f){bx.append(el("div","cmu","Scrivi il codice di 4 caratteri, anche con la fase (es. 0103 o 0103-110)."));return}
-  if(!f.r&&!f.man){var al=cerrFind(x.md,x.k==="B"?"M":"B",v);bx.append(el("div","cmu","Codice "+f.c.d+" non presente per "+nome+(al&&al.r?" (esiste nel modulo "+(x.k==="B"?"monete":"banconote")+")":"")+"."));return}
-  var h=el("div","chd");h.append(el("b",0,f.c.d+(f.c.pp?"-"+f.c.pp+"0":"")),el("span",0,(f.r?f.r[2]:"")));bx.append(h);
-  var sub=[nome];if(f.ph)sub.push("fase: "+f.ph.toLowerCase());bx.append(el("div","cmu",sub.join(" · ")));
-  /* RAS citati: dai controlli del manuale e dalla riga del codice */
-  var RS=[],add=function(c){c=String(c).replace(/\s/g,"");if(c&&RS.indexOf(c)<0)RS.push(c)};
-  if(f.man)f.man.c.concat(f.man.g).forEach(function(z){z[2].forEach(add)});
-  if(f.r)(f.r[3].match(/RAS\s*([0-9A-F]{2,4}(?:\s*[-\/]\s*[0-9A-F]{2,4})?)/g)||[]).forEach(function(m){add(m.replace(/RAS\s*/,""))});
-  var b=el("button","cbt",(op?"▾ ":"▸ ")+"Cosa fare, in ordine"+(RS.length?" · "+RS.length+" RAS":""));b.type="button";b.setAttribute("aria-expanded",op?"true":"false");b.onclick=function(){op=!op;draw()};bx.append(b);
-  if(!op)return;
-  var P=cerrGet().P||[],T=function(i){return typeof i==="number"?P[i]||"":i};
-  if(f.man&&f.man.c.length){var ol=el("ol");f.man.c.forEach(function(z){var li=el("li");li.append(el("b",0,T(z[0])),document.createTextNode(" → "+T(z[1])+(z[2].length?" (RAS "+z[2].join(", ")+")":"")));ol.append(li)});bx.append(ol)}
-  else if(f.r&&f.r[3]){var pk=[];bx.append(el("div","cfx",f.r[3].replace(/\[(\w+)\]/g,function(a,k){if(f.M.pk[k]){pk.push(k);return f.M.pk[k][0]}return a})));pk.forEach(function(k){bx.append(el("div","cmu",f.M.pk[k][0]+": "+f.M.pk[k][1]))})}
-  if(f.man&&f.man.g.length){bx.append(el("div","cst","Se non basta"));var ul=el("ul");f.man.g.forEach(function(z){ul.append(el("li",0,T(z[0])+" → "+T(z[1])+(z[2].length?" (RAS "+z[2].join(", ")+")":"")))});bx.append(ul)}
-  var rp=f.man&&f.man.r||f.M.df;if(rp)bx.append(el("div","cmu","Ripristino: "+rp));
-  if(RS.length){bx.append(el("div","cst","RAS da usare"));var ur=el("ul","cras");RS.forEach(function(c){var n=cerrRas(f.M,c);ur.append(el("li",0,"RAS "+c+(n?" · "+n:"")))});bx.append(ur)}
-  bx.append(el("div","cmu","Fonte: C-Error · solo per la diagnosi, non va nel rapportino."))}
- inp.addEventListener("input",draw);draw();cerrSync();return bx}
+function cerrUrl(md,k,c){return "intent://codice?m="+encodeURIComponent(md)+"&k="+k+"&c="+encodeURIComponent(c)+"#Intent;scheme=cerror;package=it.glory.cerror;end"}
+function cerrBox(id,inp){var bx=el("div","cerr"),p=id.replace(/er$/,"");
+ function draw(){bx.textContent="";var v=String(inp.value||"").trim().toUpperCase().replace(/\s+/g,""),x=cerrCtx(S,p),ok=x.md&&/^CI-(5|10|10X)$/.test(x.md)&&x.k&&/^[0-9A-F]{4}(-?[0-9A-F]{2,3})?$/.test(v);
+  var b=btn("reset tight cbt","Apri in C-Error ›",function(){if(ok)location.href=cerrUrl(x.md,x.k,v)});b.disabled=!ok;bx.append(b);
+  if(!ok)bx.append(el("span","cmu",!x.md||!x.k?" Scegli modello e modulo":" Scrivi il codice di 4 caratteri"))}
+ inp.addEventListener("input",draw);draw();return bx}
 function helpBox(id){var h=helpOf(id),bx=el("div","hlp"),u=el("ul");bx.setAttribute("role","note");bx.append(el("b",0,(/^(Dove (trovarlo|si imposta)|Cosa illustrare)/.test(h.t)?"":"Se non va · ")+h.t));h.l.forEach(function(t){u.append(el("li",0,t))});bx.append(u);return bx}
 function helpBtn(id){var b=btn("nb hb"+(ui.help[id]?" has":""),"?",function(){ui.help[id]=!ui.help[id];render()});b.setAttribute("aria-label","Aiuto: "+helpOf(id).t);b.setAttribute("aria-expanded",ui.help[id]?"true":"false");return b}
 function TEC(){return T("tec","Tecnico","Nome del tecnico che esegue l'intervento")}
@@ -523,7 +487,7 @@ var NEWS=[["inst","Installazione"],["prep","Preparazione macchine"],["rip","Ripa
 var LS=null;
 try{localStorage.setItem("gla_t","1");localStorage.removeItem("gla_t");LS=localStorage}catch(e){}
 function lsGet(k){try{return LS?LS.getItem(k):null}catch(e){return null}}
-var VER=129,svEl=null;
+var VER=130,svEl=null;
 function svWarn(on){if(!svEl){if(!on)return;svEl=document.createElement("div");svEl.setAttribute("role","alert");svEl.textContent="Salvataggio non riuscito: i dati di questa scheda non sono al sicuro. Salva un backup o genera il PDF adesso.";svEl.style.cssText="position:fixed;left:0;right:0;bottom:0;z-index:50;padding:12px 16px;background:#b3261e;color:#fff;font-weight:600;font-size:15px";document.body.appendChild(svEl)}svEl.hidden=!on}
 function lsSet(k,v){try{if(LS){LS.setItem(k,v);svWarn(0)}}catch(e){svWarn(1)}}
 function tecRm(){return true}
@@ -674,7 +638,7 @@ function ripAs(s){return (+s.rn||1)===2&&!!s.rva}
 function ripEnd(b,s,p,hd,cnt){b.push(hd,C(p+"acc","Test di accensione"),C(p+"res","Reset"),C(p+"cnt",cnt),G(p+"es","Esito",["Riparato","Non riparabile"]));
  if(s[p+"es"]==="Riparato"){b.push(G(p+"de","Destinazione",["Reimballo","Reinstallazione in loco","Spedizione"]));
   if(s[p+"de"]==="Spedizione"){b.push(G(p+"sp","Spedire a",["Cliente","Rivenditore","Tecnico di zona"]));var ad=T("spa","Indirizzo di spedizione","Via, CAP, comune, provincia",1);ad.opt=1;b.push(ad)}}}
-function ripDet(s,p,pz){var d=[];if(s[p+"er"])d.push("Codice errore: "+String(s[p+"er"]).trim()+cerrSig(s,p)+".");
+function ripDet(s,p,pz){var d=[];if(s[p+"er"])d.push("Codice errore: "+String(s[p+"er"]).trim()+".");
  if(s[p+"pb"])d.push("Problematica riscontrata: "+String(s[p+"pb"]).trim());
  if(s[p+"pr"])d.push("Interventi eseguiti: "+String(s[p+"pr"]).trim());
  if(pz.length)d.push("Per ripristinare il corretto funzionamento "+(pz.length>1?"sono stati sostituiti i componenti: ":"è stato sostituito il componente: ")+pz.join(", ")+".");return d}
@@ -707,7 +671,7 @@ function ripText(s){if(ripAs(s))return ripTextAs(s);var rn=+s.rn||1,o=[],i,j,M=[
  o.push(ripRif(s));
  for(i=1;i<=rn;i++){var p="r"+i+"_",mi=M[i-1],pz=[],ag=[],d=[],ts=s[p+"acc"]||s[p+"res"]||s[p+"cnt"];
   for(j=1;j<=(+s[p+"np"]||0);j++)if(s[p+"pz"+j])pz.push(s[p+"pz"+j]);
-  if(s[p+"er"])d.push("Codice errore: "+String(s[p+"er"]).trim()+cerrSig(s,p)+".");
+  if(s[p+"er"])d.push("Codice errore: "+String(s[p+"er"]).trim()+".");
   if(s[p+"pb"])d.push("Problematica riscontrata: "+String(s[p+"pb"]).trim());
   if(s[p+"pr"])d.push("Interventi eseguiti: "+String(s[p+"pr"]).trim());
   if(pz.length)d.push("Per ripristinare il corretto funzionamento "+(pz.length>1?"sono stati sostituiti i componenti: ":"è stato sostituito il componente: ")+pz.join(", ")+".");
@@ -754,7 +718,7 @@ function locText2(s){var U=locUnits(s),o=[],ag=[],i,j,m=U.length>1,PUL=s.sc==="P
  U.forEach(function(u){var p=u.p,pz=[],d=[];
   if(PUL&&s[p+"pp"]!=="Sì")return;
   for(j=1;j<=(+s[p+"np"]||0);j++)if(s[p+"pz"+j])pz.push(s[p+"pz"+j]);
-  if(s[p+"er"])d.push("Codice errore: "+String(s[p+"er"]).trim()+cerrSig(s,p)+".");
+  if(s[p+"er"])d.push("Codice errore: "+String(s[p+"er"]).trim()+".");
   if(s[p+"pb"])d.push("Problematica riscontrata: "+String(s[p+"pb"]).trim());
   if(s[p+"pr"])d.push("Interventi eseguiti: "+String(s[p+"pr"]).trim());
   if(pz.length)d.push("Per ripristinare il corretto funzionamento "+(pz.length>1?"sono stati sostituiti i componenti: ":"è stato sostituito il componente: ")+pz.join(", ")+".");
@@ -964,7 +928,7 @@ function pdfRows(bl){var r=[];bl.forEach(function(x){
  else if(x.t==="cnt"){var XQ=x.p||"",nd2=devN(S,XQ),q3;if(nd2)r.push({k:"h",x:XQ?"Dispositivi ritirati":"Dispositivi"});for(q3=1;q3<=nd2;q3++){var px=PX[S[XQ+"m"+q3]]||"";r.push({k:"h3",x:"Dispositivo "+(XQ?"ritirato ":"")+q3+(S[XQ+"m"+q3]?" · "+S[XQ+"m"+q3]:"")},{k:"f",x:"RBW"+px+"- banconote",v:S[XQ+"a"+q3]||"-"},{k:"f",x:"RCW"+px+"- monete",v:S[XQ+"c"+q3]||"-"},{k:"f",x:"Codice impianto",v:S[XQ+"mt"+q3]||"-"});if(S[XQ+"ar"+q3])r.push({k:"f",x:"Cassetto autorefill",v:ARL[S[XQ+"ar"+q3]]})}}
  else if(x.t==="mat")r.push({k:"h3",x:x.lab},{k:"f",x:"RBW"+x.p+"- banconote",v:S["a"+x.i]||"-"},{k:"f",x:"RCW"+x.p+"- monete",v:S["c"+x.i]||"-"},{k:"f",x:"Codice impianto",v:S["mt"+x.i]||"-"});
  else if(x.t==="num")r.push({k:"f",x:x.x,v:String(+S[x.id]||0)});
- else if((x.t==="g"||x.t==="t"||x.t==="sel")&&PSKIP[view].indexOf(x.id)<0){if(x.opt&&!S[x.id])return;r.push({k:"f",x:x.x,v:S[x.id]?S[x.id]+(/(^|_)er$/.test(x.id)&&x.id!=="er"?cerrSig(S,x.id.replace(/er$/,"")):""):"-"})}});
+ else if((x.t==="g"||x.t==="t"||x.t==="sel")&&PSKIP[view].indexOf(x.id)<0){if(x.opt&&!S[x.id])return;r.push({k:"f",x:x.x,v:S[x.id]||"-"})}});
  var nt=String(S.nte||"").trim();if(nt){r.push({k:"h",x:"Note tecniche"});pdfWrap(nt,100).forEach(function(l){r.push({k:"li",x:l})})}
  var F=PH[view]||[];if(F.length){r.push({k:"h",x:"Foto allegate"});F.forEach(function(f,j){r.push({k:"li",x:(j+1)+". "+f.n+" - in fondo al documento"})})}
  return r}
@@ -1505,7 +1469,7 @@ function render(){
    if(!x.area)i.type="text";i.placeholder=x.a;i.setAttribute("aria-label",x.x);
    if(x.id==="rma")rmaEl=i;i.value=S[x.id]||"";var er=null,dgm=view==="prep"&&/^mtM\d*$/.test(x.id)&&prepMode(S)==="Downgrade CI-5";
    if(dgm){er=el("div","cnt","");er.style.color="var(--dg)";i.onblur=function(){if(dupOf(x.id,i.value)){var dq=dupOf(x.id,i.value);i.value=S[x.id]||"";i.style.borderColor="";er.textContent="Matricola non salvata: già inserita nel Dispositivo "+dq}}}
-   i.oninput=function(){if(dgm){var dj=dupOf(x.id,i.value);if(dj){i.style.borderColor="var(--dg)";er.textContent="Già inserita nel Dispositivo "+dj+": non viene salvata";return}i.style.borderColor="";er.textContent=""}S[x.id]=i.value;if(x.id==="eml"&&S.emlCrm){delete S.emlCrm;delete S.emlok;i.onblur=function(){render()}}if(view==="rip"&&S.grm){if(x.id==="rma")S.rmaM=1;else if(!S.rmaM&&rmaEl){S.rma=rmaGen(S);rmaEl.value=S.rma}}if(x.id==="tec"&&!String(lsGet("gla_tec")||"").trim()&&i.value.trim().length>2)lsSet("gla_tec",i.value.trim());save();if(noteTa)noteTa.value=noteText();if(x.cmp)grow(i)};ft.dataset.id=x.id;ft.append(i);if(er)ft.append(er);if(/(^|_)er$/.test(x.id)&&x.id!=="er")ft.append(cerrBox(x.id,i));if(view==="loc"&&/pz\d+$/.test(x.id)&&!S[x.id])rcpSug(ft,x.id);
+   i.oninput=function(){if(dgm){var dj=dupOf(x.id,i.value);if(dj){i.style.borderColor="var(--dg)";er.textContent="Già inserita nel Dispositivo "+dj+": non viene salvata";return}i.style.borderColor="";er.textContent=""}S[x.id]=i.value;if(x.id==="eml"&&S.emlCrm){delete S.emlCrm;delete S.emlok;i.onblur=function(){render()}}if(view==="rip"&&S.grm){if(x.id==="rma")S.rmaM=1;else if(!S.rmaM&&rmaEl){S.rma=rmaGen(S);rmaEl.value=S.rma}}if(x.id==="tec"&&!String(lsGet("gla_tec")||"").trim()&&i.value.trim().length>2)lsSet("gla_tec",i.value.trim());save();if(noteTa)noteTa.value=noteText();if(x.cmp)grow(i)};ft.dataset.id=x.id;ft.append(i);if(er)ft.append(er);if(/(^|_)er$/.test(x.id)&&x.id!=="er"&&cerrOn())ft.append(cerrBox(x.id,i));if(view==="loc"&&/pz\d+$/.test(x.id)&&!S[x.id])rcpSug(ft,x.id);
    if(x.id==="tec"&&String(lsGet("gla_tec")||"").trim()&&String(S.tec||"").trim()!==String(lsGet("gla_tec")).trim())ft.append(el("div","cnt","Solo per questa scheda: il tuo nome si cambia dall'ingranaggio ⚙."));app.append(ft);if(x.cmp){i.style.minHeight="56px";i.style.overflowY="auto";grow(i)}}
  });
  if(PS&&!last)markAll(list);
@@ -1622,6 +1586,7 @@ function gearDlg(){openOv(function(bx){var cur=lsGet("gla_vista")==="passi"?"pas
   if(gon)bx.append(el("p","cnt","Collegato"+(gm?" · "+gm:"")+". Vale per l'app e per l'Archivio squadra."),btn("reset tight","Scollega",function(){lsSet("gla_gd","0");gearDlg()}));
   else bx.append(el("p","cnt","Serve per inviare i lavori, ricevere quelli in arrivo e usare l'Archivio squadra."),btn("reset ac tight","Collega Google Drive",function(){gLogin("link")}))}
  bx.append(el("h2",0,"Contratti dal CRM"),el("p","cnt","Un tasto per Chrome: nel CRM apri il contratto, lo premi e l'Installazione si compila da sola."),btn("reset tight","Installa il tasto «→ Glory»",function(){window.open("crm.html","_blank")}));
+ if(/Android/i.test(navigator.userAgent||"")){bx.append(el("h2",0,"C-Error"));[["1","Ho C-Error sul telefono","Sotto «Codice errore» compare «Apri in C-Error», che apre il codice con modello e modulo della scheda."],["0","Non ho C-Error","Nessun tasto."]].forEach(function(o){var on=(lsGet("gla_cerrapp")==="1"?"1":"0")===o[0],b=btn("vopt"+(on?" on":""),null,function(){lsSet("gla_cerrapp",o[0]);gearDlg()});b.append(el("b",0,o[1]),el("span",0,o[2]));b.setAttribute("aria-pressed",on?"true":"false");bx.append(b)})}
  bx.append(el("h2",0,"Mail al magazzino"));
  [["0","Programma di posta","Quello del telefono o del computer."],["1","Outlook sul web","Apre Outlook online nel browser, con la mail già compilata."]].forEach(function(o){var on=(mailWeb()?"1":"0")===o[0],b=btn("vopt"+(on?" on":""),null,function(){lsSet("gla_mailw",o[0]);gearDlg()});
   b.append(el("b",0,o[1]),el("span",0,o[2]));b.setAttribute("aria-pressed",on?"true":"false");bx.append(b)});
@@ -1897,7 +1862,7 @@ function tmDot(c){var i=document.createElement("i");i.style.background=c;return 
 function gIn(id){var out=[];function pg(pt){return gFetch("https://www.googleapis.com/drive/v3/files?q="+encodeURIComponent("'"+id+"' in parents and trashed=false")+"&fields="+encodeURIComponent("nextPageToken,files(id,name,mimeType,modifiedTime)")+"&pageSize=1000&orderBy=createdTime&supportsAllDrives=true&includeItemsFromAllDrives=true"+(pt?"&pageToken="+encodeURIComponent(pt):""))
  .then(function(r){return r.json()}).then(function(j){out=out.concat(j.files||[]);return j.nextPageToken?pg(j.nextPageToken):out})}return pg("")}
 /* legge le etichette della squadra e scrive le proprie; f=1 anche se l'ultima lettura è recente */
-function tSync(f){if(TSY||lsGet("gla_gd")!=="1"||!gTokC()||!navigator.onLine)return;cerrSync();if(!f&&lsGet("gla_tdirty")!=="1"&&Date.now()-TLAST<6e4)return;TSY=1;TLAST=Date.now();
+function tSync(f){if(TSY||lsGet("gla_gd")!=="1"||!gTokC()||!navigator.onLine)return;if(!f&&lsGet("gla_tdirty")!=="1"&&Date.now()-TLAST<6e4)return;TSY=1;TLAST=Date.now();
  var seen={},ch=0,me="_team-app-"+devId()+".json";try{seen=JSON.parse(lsGet("gla_tseen")||"{}")||{}}catch(e){}
  gIn(GD.fid).then(function(R){var A=R.filter(function(x){return x.mimeType===GD.FOLD&&x.name==="_archivio"}),aid=A.length?A[0].id:"",MO=R.filter(function(x){return x.mimeType===GD.FOLD&&x.name==="_modifiche"}),RM=R.filter(function(x){return x.mimeType===GD.FOLD&&x.name==="_rma"});
   return RM.reduce(function(p,d){return p.then(function(){return gIn(d.id)}).then(function(C){return arrIn(C,seen).then(function(c){if(c)ch=1})})},Promise.resolve()).then(function(){return MO.reduce(function(p,d){return p.then(function(){return gIn(d.id)}).then(function(C){return corrIn(C,seen)})},Promise.resolve())}).then(function(){
