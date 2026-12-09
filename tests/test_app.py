@@ -294,3 +294,17 @@ def test_cerror_preparazione_problema_collaudo(telefono):
     assert not pg.locator(".cerr button").first.is_disabled()
     assert pg.evaluate("cerrCtx(S,'pc_').k") == "M"
     telefono.nessun_errore()
+
+
+def test_drive_riga_aggiornamento_in_home(telefono):
+    """Home: con Drive collegato riga «Drive aggiornato alle …» con «↻ Aggiorna»; accesso scaduto lo dice."""
+    pg = telefono.apri("")
+    pg.evaluate("GD.ok=true;lsSet('gla_gd','1');lsSet('gla_gtok',JSON.stringify({t:'x',e:Date.now()+36e5}));"
+                "lsSet('gla_tsok',String(new Date(2026,11,9,8,5).getTime()));home();1")
+    t = pg.inner_text("#gdr")
+    assert "Drive aggiornato" in t and "Aggiorna" in t
+    pg.evaluate("lsSet('gla_gtok','null');gdUpd();1")
+    assert "accesso scaduto" in pg.inner_text("#gdr")
+    pg.evaluate("lsSet('gla_gd','0');home();1")
+    assert pg.locator("#gdr").count() == 0
+    telefono.nessun_errore()
