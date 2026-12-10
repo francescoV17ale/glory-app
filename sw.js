@@ -1,6 +1,6 @@
 /* Glory · Attività tecniche — service worker (funzionamento offline)
    Quando pubblichi una nuova versione: aumenta il numero qui sotto, VER in index.html e "ver" in version.json (tutti uguali). */
-const CACHE = "glory-v131";
+const CACHE = "glory-v132";
 const FILES = ["./", "index.html", "shared.js", "manifest.webmanifest", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "pdf.min.mjs", "pdf.worker.min.mjs"];
 
 self.addEventListener("install", e => {
@@ -29,7 +29,7 @@ self.addEventListener("fetch", e => {
   /* aperta dall'estensione o dal tasto del CRM (?ext=1): prima la versione dalla rete, così è sempre aggiornata */
   if (e.request.mode === "navigate" && u.searchParams.has("ext")) {
     e.respondWith(caches.open(CACHE).then(c => fetch(e.request, { cache: "no-store" })
-      .then(r => { if (r && r.ok) c.put("index.html", r.clone()); return r; })
+      .then(r => { if (r && r.ok) { c.put("index.html", r.clone()); return r; } return c.match("index.html").then(h => h || r); })
       .catch(() => c.match("index.html"))));
     return;
   }
@@ -37,7 +37,7 @@ self.addEventListener("fetch", e => {
     caches.open(CACHE).then(c =>
       c.match(e.request, { ignoreSearch: true }).then(hit => {
         const net = fetch(e.request)
-          .then(r => { if (r && r.ok) c.put(e.request, r.clone()); return r; })
+          .then(r => { if (r && r.ok) { c.put(e.request, r.clone()); return r; } return hit || (e.request.mode === "navigate" ? c.match("index.html").then(h => h || r) : r); })
           .catch(() => hit || (e.request.mode === "navigate" ? c.match("index.html") : undefined));
         return hit || net;
       })
